@@ -10,6 +10,7 @@ import { Cell } from './Calx/Cell';
 import { DataType } from './Calx/Cell/DataType';
 import { CellEvent } from './Calx/Cell/CellEvent';
 import { FormatterInterface } from './Calx/Cell/Formatter';
+import { isDateInput, toDateInputValue } from './Calx/Utility/DateInput';
 
 interface JQueryCalxOptions {
     data?: Record<string, SheetData | CellConfig>;
@@ -57,6 +58,9 @@ declare const $: any;
 
     // Namespace of the DOM event handlers, so they can be removed again
     const EVENT_NAMESPACE = '.calxPlugin';
+
+    // Inputs shown through a formatter, date inputs are formatted by the browser
+    const FORMATTED_INPUTS = 'input[data-format]:not([type="date"]), textarea[data-format]';
 
     // Global formatter registry with predefined formatters
     // Each formatter has format() and parse() methods for input-mask behavior
@@ -356,7 +360,7 @@ declare const $: any;
         }
 
         // Handle focus on formatted inputs: show raw value for editing
-        $element.on('focus' + EVENT_NAMESPACE, 'input[data-format], textarea[data-format]', function() {
+        $element.on('focus' + EVENT_NAMESPACE, FORMATTED_INPUTS, function() {
             const $input = $(this);
             const cellAddress = $input.attr('data-cell') || $input.attr('data-formula');
 
@@ -370,7 +374,7 @@ declare const $: any;
         });
 
         // Handle blur on formatted inputs: parse and format value (input-mask behavior)
-        $element.on('blur' + EVENT_NAMESPACE, 'input[data-format], textarea[data-format]', function() {
+        $element.on('blur' + EVENT_NAMESPACE, FORMATTED_INPUTS, function() {
             const $input = $(this);
             let cellAddress = $input.attr('data-cell') || $input.attr('data-formula');
 
@@ -394,7 +398,7 @@ declare const $: any;
         });
 
         // Handle change on formatted inputs: parse and calculate
-        $element.on('change' + EVENT_NAMESPACE, 'input[data-format], textarea[data-format]', function() {
+        $element.on('change' + EVENT_NAMESPACE, FORMATTED_INPUTS, function() {
             const $input = $(this);
             let cellAddress = $input.attr('data-cell') || $input.attr('data-formula');
 
@@ -443,14 +447,14 @@ declare const $: any;
 
         // Setup auto-calculation on input changes
         if (opts.autoCalculate) {
-            $element.on('input' + EVENT_NAMESPACE + ' change' + EVENT_NAMESPACE, '[data-cell], [data-formula]', function() {
+            $element.on('input' + EVENT_NAMESPACE + ' change' + EVENT_NAMESPACE, '[data-cell], [data-formula]', function(this: HTMLElement) {
                 const $input = $(this);
                 let cellRef = $input.attr('data-cell') || $input.attr('data-formula');
 
                 if (cellRef) {
                     // Skip inputs with data-format - let blur handler parse them
                     const hasFormat = $input.attr('data-format');
-                    if (hasFormat) {
+                    if (hasFormat && !isDateInput(this)) {
                         return;
                     }
 
@@ -508,7 +512,7 @@ declare const $: any;
             // Get cell configuration from attributes
             const formula = $cell.attr('data-formula');
             const format = $cell.attr('data-format');
-            const dataType = $cell.attr('data-type');
+            const dataType = $cell.attr('data-type') || (isDateInput(this) ? 'date' : undefined);
 
             // Get initial value from input/element
             const tagName = $cell.prop('tagName').toLowerCase();
@@ -521,7 +525,7 @@ declare const $: any;
             }
 
             // Parse initial value if formatter is present (for values like "25%" or "$1000")
-            if (initialValue && format && formatterRegistry[format] && formatterRegistry[format].parse) {
+            if (initialValue && !isDateInput(this) && format && formatterRegistry[format] && formatterRegistry[format].parse) {
                 initialValue = formatterRegistry[format].parse(initialValue);
             }
 
@@ -614,7 +618,9 @@ declare const $: any;
         const cellFormat = cell.getFormat();
         let formattedValue: string;
 
-        if (dataFormat && formatterRegistry[dataFormat]) {
+        if (isDateInput(element)) {
+            formattedValue = toDateInputValue(value);
+        } else if (dataFormat && formatterRegistry[dataFormat]) {
             formattedValue = formatterRegistry[dataFormat].format(value);
         } else if (cellFormat && formatterRegistry[cellFormat]) {
             formattedValue = formatterRegistry[cellFormat].format(value);

@@ -5,6 +5,7 @@ import { FormatterInterface } from "../Cell/Formatter";
 import { DataType } from "../Cell/DataType";
 import { Calx } from "../../Calx";
 import { CellEvent } from "../Cell/CellEvent";
+import { isDateInput, toDateInputValue } from "../Utility/DateInput";
 
 interface SheetData {
     [cellAddress: string]: CellConfig;
@@ -353,7 +354,7 @@ export class CalxElement {
             // Get cell configuration
             const formula = htmlEl.getAttribute('data-formula');
             const format = htmlEl.getAttribute('data-format');
-            const dataType = htmlEl.getAttribute('data-type');
+            const dataType = htmlEl.getAttribute('data-type') || (isDateInput(htmlEl) ? 'date' : null);
 
             // Get initial value
             let initialValue: any = null;
@@ -366,7 +367,7 @@ export class CalxElement {
             }
 
             // Parse initial value if formatter is present
-            if (initialValue && format && CalxElement.formatterRegistry[format]?.parse) {
+            if (initialValue && !isDateInput(htmlEl) && format && CalxElement.formatterRegistry[format]?.parse) {
                 initialValue = CalxElement.formatterRegistry[format].parse(initialValue);
             }
 
@@ -400,7 +401,7 @@ export class CalxElement {
         // Handle focus on formatted inputs: show raw value
         const focusHandler = (e: Event) => {
             const target = e.target as HTMLElement;
-            if (target.hasAttribute('data-format') &&
+            if (target.hasAttribute('data-format') && !isDateInput(target) &&
                 (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
                 const cellAddress = target.getAttribute('data-cell') || target.getAttribute('data-formula');
                 if (cellAddress) {
@@ -415,7 +416,7 @@ export class CalxElement {
         // Handle blur on formatted inputs: parse and format
         const blurHandler = (e: Event) => {
             const target = e.target as HTMLElement;
-            if (target.hasAttribute('data-format') &&
+            if (target.hasAttribute('data-format') && !isDateInput(target) &&
                 (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
                 const cellAddress = target.getAttribute('data-cell') || target.getAttribute('data-formula');
                 if (cellAddress) {
@@ -454,7 +455,7 @@ export class CalxElement {
                     const formatName = target.getAttribute('data-format');
                     const formatter = formatName ? CalxElement.formatterRegistry[formatName] : null;
 
-                    if (formatter?.parse) {
+                    if (formatter?.parse && !isDateInput(target)) {
                         newValue = formatter.parse(newValue);
                     }
 
@@ -503,15 +504,7 @@ export class CalxElement {
                     return;
                 }
 
-                // Apply formatter
-                const dataFormat = cellElement.getAttribute('data-format');
-                let formattedValue: string;
-
-                if (dataFormat && CalxElement.formatterRegistry[dataFormat]) {
-                    formattedValue = CalxElement.formatterRegistry[dataFormat].format(value);
-                } else {
-                    formattedValue = value != null ? String(value) : '';
-                }
+                const formattedValue = this.formatValue(cellElement, value);
 
                 // Update element
                 const tagName = cellElement.tagName.toLowerCase();
@@ -665,15 +658,7 @@ export class CalxElement {
         // Don't update if this is the active element (user is typing)
         if (document.activeElement === element) return;
 
-        // Apply formatter
-        const dataFormat = element.getAttribute('data-format');
-        let formattedValue: string;
-
-        if (dataFormat && CalxElement.formatterRegistry[dataFormat]) {
-            formattedValue = CalxElement.formatterRegistry[dataFormat].format(value);
-        } else {
-            formattedValue = value != null ? String(value) : '';
-        }
+        const formattedValue = this.formatValue(element, value);
 
         const tagName = element.tagName.toLowerCase();
         if (tagName === 'input' || tagName === 'textarea' || tagName === 'select') {
@@ -684,6 +669,22 @@ export class CalxElement {
 
         // Apply style formatter
         this.applyStyleFormatter(value, element);
+    }
+
+    /**
+     * Get the text to show for a value in the given element
+     */
+    private formatValue(element: HTMLElement, value: any): string {
+        if (isDateInput(element)) {
+            return toDateInputValue(value);
+        }
+
+        const formatter = CalxElement.formatterRegistry[element.getAttribute('data-format') || ''];
+        if (formatter) {
+            return formatter.format(value);
+        }
+
+        return value != null ? String(value) : '';
     }
 
     /**

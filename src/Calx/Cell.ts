@@ -137,6 +137,7 @@ export class Cell {
         this._computed = result;
 
         // For date type cells, sync internal _dateValue with computed result
+        this._dateValue = undefined;
         if (this.isDate() && typeof result === 'number' && DateUtil.isValidSerialDate(result)) {
             const date = DateUtil.serialToDate(result);
             this._dateValue = new Date(Date.UTC(
@@ -598,6 +599,9 @@ export class Cell {
                 value = false;
             }
         }
+
+        // Forget the previous date, the new value may not be one
+        this._dateValue = undefined;
 
         // Convert date strings/objects to UTC Date for DATE type cells
         if (this._type === DataType.DATE || this._type === DataType.DATETIME) {
