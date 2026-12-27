@@ -3,36 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Calx.js ESM - Multisheet Example</title>
-    <link rel="stylesheet" href="styles.css">
+    <title>Multiple sheets - Calx.js examples</title>
+    <link rel="stylesheet" href="../docs/docs.css">
+    <link rel="stylesheet" href="../examples/styles.css">
+    <script src="../examples/navigation.js"></script>
 </head>
 <body>
-    <nav class="navbar">
-        <div class="navbar-content">
-            <a href="index.html" class="navbar-brand">
-                <span>📊</span> Calx.js ESM Examples
-            </a>
-            <div class="navbar-links">
-                <a href="index.html">Home</a>
-                <a href="esm-basic.html">Basic</a>
-                <a href="esm-datatypes.html">Data Types</a>
-                <a href="esm-dynamic-form.html">Dynamic Form</a>
-                <a href="esm-formatters.html">Formatters</a>
-                <a href="esm-multisheet.html" class="active">Multisheet</a>
-                <a href="esm-mortgage.html">Mortgage Calculator</a>
-                <a href="esm-advanced.html">Advanced</a>
-            </div>
-        </div>
-    </nav>
+    <main>
+        <h1>Multiple sheets</h1>
+        <p class="intro">Each form is a sheet, named with <code>data-sheet</code>. Refer to a cell on another sheet as <code>Sales!A3</code>.</p>
 
-    <div class="content narrow">
-        <h1>Multisheet Example</h1>
-
-        <div class="alert alert-info">
-            <strong>Multiple Sheets:</strong> Reference cells across sheets using <code>SheetName!CellRef</code> syntax.
-        </div>
-
-        <h2>Sales Sheet</h2>
+        <div id="sheets">
+        <h2>Sales</h2>
         <form id="sales" data-sheet="Sales">
             <div class="form-group">
                 <label>Product A Sales:</label>
@@ -52,7 +34,7 @@
             </div>
         </form>
 
-        <h2>Expenses Sheet</h2>
+        <h2>Expenses</h2>
         <form id="expenses" data-sheet="Expenses">
             <div class="form-group">
                 <label>Rent:</label>
@@ -72,7 +54,7 @@
             </div>
         </form>
 
-        <h2>Summary Sheet</h2>
+        <h2>Summary</h2>
         <form id="summary" data-sheet="Summary">
             <div class="result">
                 <div class="form-group">
@@ -91,50 +73,19 @@
                 </div>
             </div>
         </form>
-
-        <footer class="footer">
-            <p>
-                <a href="index.html">← Back to Examples</a> |
-                <a href="https://github.com/xsanisty/calx.js" target="_blank">GitHub</a>
-            </p>
-        </footer>
-    </div>
+        </div>
+    </main>
 
     <script type="module">
         import { Calx } from '../dist/calx.esm.js';
 
-        // Create workbook from Data with multiple sheets
-        const workbook = new Calx.Workbook({
-            sheets: {
-                Sales: {},
-                Expenses: {},
-                Summary: {}
-            }
-        });
-
-        // Attach each form element to its sheet
-        const salesForm = document.getElementById('sales');
-        const expensesForm = document.getElementById('expenses');
-        const summaryForm = document.getElementById('summary');
-
-        // Process data attributes for each form
-        workbook._processDataAttributes(salesForm, workbook.getSheet('Sales'));
-        workbook._processDataAttributes(expensesForm, workbook.getSheet('Expenses'));
-        workbook._processDataAttributes(summaryForm, workbook.getSheet('Summary'));
-
-        // Setup event listeners for each form
-        workbook._setupEventListeners(salesForm, workbook.getSheet('Sales'));
-        workbook._setupEventListeners(expensesForm, workbook.getSheet('Expenses'));
-        workbook._setupEventListeners(summaryForm, workbook.getSheet('Summary'));
-
-        // Calculate and update
-        workbook.build();
-        workbook.calculate();
-        workbook._updateAllCells(salesForm, workbook.getSheet('Sales'));
-        workbook._updateAllCells(expensesForm, workbook.getSheet('Expenses'));
-        workbook._updateAllCells(summaryForm, workbook.getSheet('Summary'));
+        // Finds every element with data-sheet inside the container
+        const workbook = Calx.createWorkbookFromElement('sheets');
 
         console.log('Multisheet workbook initialized!', workbook);
+        console.log('Sales Sheet:', workbook.getSheet('Sales'));
+        console.log('Expenses Sheet:', workbook.getSheet('Expenses'));
+        console.log('Summary Sheet:', workbook.getSheet('Summary'));
     </script>
 </body>
 </html>

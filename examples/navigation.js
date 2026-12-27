@@ -1,63 +1,120 @@
-// Navigation component for all example pages
-(function() {
-    const examples = [
-        { name: 'Home', url: 'index.html' },
-        { name: 'Basic', url: 'jquery-basic.html' },
-        { name: 'Data Types', url: 'jquery-datatypes.html' },
-        { name: 'Dynamic Form', url: 'jquery-dynamic-form.html' },
-        { name: 'Formatters', url: 'jquery-formatters.html' },
-        { name: 'Multisheet', url: 'jquery-multisheet.html' },
-        { name: 'Advanced', url: 'jquery-advanced.html' },
-        { name: 'Test Suite', url: 'jquery-test-suite.html' }
-    ];
+// Theme, header and page list shared by all example pages. Load it in <head>.
+(function () {
+    const root = document.documentElement;
+    const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 
-    // Get current page filename
-    const currentPage = window.location.pathname.split('/').pop() || 'index.html';
+    const jqueryPages = {
+        'jQuery plugin': [
+            ['index.html', 'Overview'],
+            ['jquery-basic.html', 'Basic calculator'],
+            ['jquery-datatypes.html', 'Data types'],
+            ['jquery-formatters.html', 'Formatters'],
+            ['jquery-dynamic-form.html', 'Dynamic form'],
+            ['jquery-multisheet.html', 'Multiple sheets'],
+            ['jquery-mortgage.html', 'Mortgage calculator'],
+            ['jquery-advanced.html', 'Formulas in JavaScript'],
+            ['jquery-thin-build-example.html', 'Thin build']
+        ],
+        'Without jQuery': [
+            ['../examplesESM/index.html', 'ES module examples'],
+            ['calx-element-basic.html', 'Mount an element'],
+            ['createElement.html', 'Export to JSON'],
+            ['thin-build-example.html', 'Core thin build']
+        ],
+        'Tests': [
+            ['jquery-test-suite.html', 'Test suite'],
+            ['test-auto-calx-address.html', 'Automatic addresses'],
+            ['test-createcell.html', 'Create cells'],
+            ['test-currency-mask.html', 'Currency input'],
+            ['test-date-arithmetic.html', 'Date arithmetic'],
+            ['browser-initial-values-test.html', 'Initial values']
+        ]
+    };
 
-    // Build navigation HTML
-    function buildNavbar() {
-        const linksHTML = examples.map(ex => {
-            const isActive = ex.url === currentPage ? 'active' : '';
-            return `<a href="${ex.url}" class="${isActive}">${ex.name}</a>`;
-        }).join('');
+    const esmPages = {
+        'ES modules': [
+            ['index.html', 'Overview'],
+            ['esm-basic.html', 'Basic calculator'],
+            ['esm-datatypes.html', 'Data types'],
+            ['esm-formatters.html', 'Formatters'],
+            ['esm-dynamic-form.html', 'Dynamic form'],
+            ['esm-multisheet.html', 'Multiple sheets'],
+            ['esm-mortgage.html', 'Mortgage calculator'],
+            ['esm-advanced.html', 'Named cells and ranges'],
+            ['api-example.html', 'API usage']
+        ],
+        'jQuery': [
+            ['../examples/index.html', 'jQuery examples']
+        ],
+        'Tests': [
+            ['test-suite.html', 'Test suite'],
+            ['debug-values.html', 'Initial values']
+        ]
+    };
 
-        return `
-            <nav class="navbar">
-                <div class="navbar-content">
-                    <a href="index.html" class="navbar-brand">
-                        <span>📊</span> jQuery Calx Examples
-                    </a>
-                    <div class="navbar-links">
-                        ${linksHTML}
-                    </div>
-                </div>
-            </nav>
-        `;
+    function savedTheme() {
+        try {
+            return localStorage.getItem('calx-theme');
+        } catch (e) {
+            return null; // storage is blocked
+        }
     }
 
-    // Insert navbar at the beginning of body
-    document.addEventListener('DOMContentLoaded', function() {
-        // Check if navbar already exists
-        if (document.querySelector('.navbar')) {
-            return;
-        }
+    function setTheme(theme) {
+        root.dataset.theme = theme;
+        const toggle = document.getElementById('theme-toggle');
+        if (toggle) toggle.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
+    }
 
-        const navbar = buildNavbar();
-        document.body.insertAdjacentHTML('afterbegin', navbar);
+    function initialTheme() {
+        const saved = savedTheme();
+        if (saved === 'dark' || saved === 'light') return saved;
+        return systemTheme.matches ? 'dark' : 'light';
+    }
 
-        // Wrap existing content if not already wrapped
-        const existingContent = document.body.querySelector(':not(.navbar)');
-        if (existingContent && !document.querySelector('.content')) {
-            const wrapper = document.createElement('div');
-            wrapper.className = 'content';
+    // Set the theme before the page is drawn
+    setTheme(initialTheme());
 
-            // Move all non-navbar elements to wrapper
-            while (document.body.children.length > 1) {
-                const child = document.body.children[1];
-                wrapper.appendChild(child);
-            }
+    // Follow the system until the reader picks a theme
+    systemTheme.addEventListener('change', () => setTheme(initialTheme()));
 
-            document.body.appendChild(wrapper);
-        }
+    document.addEventListener('DOMContentLoaded', () => {
+        const path = location.pathname.split('/');
+        const current = path.pop() || 'index.html';
+        const pages = path.pop() === 'examplesESM' ? esmPages : jqueryPages;
+
+        document.body.insertAdjacentHTML('afterbegin', `
+            <header class="header">
+                <div class="header-inner">
+                    <a href="../docs/index.html" class="brand">Calx.js</a>
+                    <a href="../docs/index.html">Documentation</a>
+                    <a href="https://github.com/xsanisty/calx.js">GitHub</a>
+                    <button type="button" class="theme-toggle" id="theme-toggle"></button>
+                </div>
+            </header>
+            <div class="layout">
+                <nav class="toc" aria-label="Examples">
+                    ${Object.entries(pages).map(([title, links]) => `
+                        <h2>${title}</h2>
+                        <ul>
+                            ${links.map(([url, name]) => `
+                                <li><a href="${url}"${url === current ? ' aria-current="page"' : ''}>${name}</a></li>
+                            `).join('')}
+                        </ul>
+                    `).join('')}
+                </nav>
+            </div>
+        `);
+
+        document.querySelector('.layout').append(document.querySelector('main'));
+
+        setTheme(root.dataset.theme);
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+            const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+            setTheme(theme);
+            try {
+                localStorage.setItem('calx-theme', theme);
+            } catch (e) { /* storage is blocked */ }
+        });
     });
 })();

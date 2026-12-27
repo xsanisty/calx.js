@@ -57,6 +57,11 @@ import { Calx } from '../dist/calx.esm.js';
 ```javascript
 // ESM version
 const workbook = Calx.createWorkbookFromElement(element, data);
+// Or using Workbook directly
+const workbook = Calx.Workbook.createFromElement(element, data);
+// Or create then mount
+const workbook = Calx.createWorkbook();
+workbook.mount(element);
 
 // jQuery version
 $('#element').calx(data);
@@ -80,43 +85,48 @@ $('#element').calx('calculate');
 - Input event listeners on `data-cell` elements
 - Auto-calculation when input values change
 - DOM updates with calculated results
+- Formatted output with `data-format` attribute
+- Conditional styling with `data-style-if` attribute
 
-**For custom formatting, hook into calculate:**
-```javascript
-// ESM version
-const originalCalculate = workbook.calculate.bind(workbook);
-workbook.calculate = function() {
-    originalCalculate();
-    // Your custom formatting here
-    updateCustomDisplays();
-};
-
-// jQuery version has similar extension points
-```
+No additional code needed - just set the data attributes!
 
 ### 5. Lifecycle Management
 ```javascript
-// ESM version - Explicit cleanup
-workbook.destroy();
+// ESM version - Access via workbook
+workbook.getElement()?.unmount();
 
 // jQuery version - Managed by jQuery
 $('#element').calx('destroy');
 ```
 
 ### 6. Formatters
-ESM version requires manual formatting:
+Both versions now support automatic formatting via `data-format` attribute:
 
-```javascript
-function formatCurrency(value) {
-    if (value == null || isNaN(value)) return '$0.00';
-    return '$' + Number(value).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-}
+```html
+<!-- Automatic formatting with data-format -->
+<span data-cell="B1" data-formula="A1 * 100" data-format="currency"></span>
+<!-- Displays: $1,234.56 -->
 
-const value = sheet.getCellValue('A1');
-element.textContent = formatCurrency(value);
+<span data-cell="B2" data-formula="A1 / 100" data-format="percent"></span>
+<!-- Displays: 12.50% -->
 ```
 
-jQuery version has built-in formatter with input-mask behavior.
+**Built-in formatters:**
+- `currency` - $1,234.56 with comma separators
+- `percent` - 12.50% with automatic conversion
+- `number` - Decimal formatting
+- `integer` - Whole numbers
+- `text` - Plain text
+
+**Custom formatters:**
+```javascript
+import { CalxElement } from './dist/calx.esm.js';
+
+CalxElement.registerFormatter('custom', {
+    format: (value) => `Custom: ${value}`,
+    parse: (input) => input.replace('Custom: ', '')
+});
+```
 
 ## Features Demonstrated
 
@@ -131,9 +141,10 @@ jQuery version has built-in formatter with input-mask behavior.
 - Multiple independent workbooks
 
 ### Formatters (esm-formatters.html)
-- Manual currency formatting
-- Custom display elements
-- Programmatic value updates
+- Built-in formatters: currency, percent, number
+- Custom formatter registration
+- `data-format` attribute usage
+- Automatic input parsing
 
 ### Dynamic Form (esm-dynamic-form.html)
 - Adding/removing rows dynamically

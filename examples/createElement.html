@@ -3,51 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Calx.js - Create Workbook From Element Example</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            max-width: 800px;
-            margin: 50px auto;
-            padding: 20px;
-        }
-        .form-group {
-            margin: 15px 0;
-        }
-        label {
-            display: inline-block;
-            width: 150px;
-            font-weight: bold;
-        }
-        input {
-            padding: 5px;
-            width: 200px;
-        }
-        .result {
-            background: #f0f0f0;
-            padding: 10px;
-            border-radius: 5px;
-            margin-top: 20px;
-        }
-        button {
-            margin-top: 20px;
-            padding: 10px 20px;
-            background: #007bff;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-        }
-        button:hover {
-            background: #0056b3;
-        }
-    </style>
+    <title>Export to JSON - Calx.js examples</title>
+    <link rel="stylesheet" href="../docs/docs.css">
+    <link rel="stylesheet" href="../examples/styles.css">
+    <script src="../examples/navigation.js"></script>
 </head>
 <body>
-    <h1>Calx.js - Create Workbook From Element</h1>
-    <p>This example demonstrates how to create a workbook from HTML elements with data attributes.</p>
+    <main>
+        <h1>Export to JSON</h1>
+        <p class="intro">Creates a workbook from the elements on the page, and exports it.</p>
 
-    <div id="calculator">
+    <div id="calculator" data-sheet="calculator">
         <div class="form-group">
             <label>Price:</label>
             <input type="number" data-cell="A1" data-var="PRICE" value="100" />
@@ -79,24 +45,25 @@
         </div>
 
         <!-- Auto-assigned CALX address -->
-        <div class="result">
-            <strong>Discount (20%):</strong>
-            <span data-formula="=A6*0.2"></span>
-        </div>
+        <div class="form-group">
+                <label>Discount (20%):</label>
+                <span data-formula="=A6*0.2"></span>
+            </div>
 
-        <div class="result">
-            <strong>Final Price:</strong>
-            <span data-formula="=A6-CALX1"></span>
-        </div>
+        <div class="form-group">
+                <label>Final Price:</label>
+                <span data-formula="=A6-CALX1"></span>
+            </div>
     </div>
 
-    <button onclick="destroy()">Destroy Workbook</button>
-    <button onclick="exportData()">Export to JSON</button>
+    <button class="btn" onclick="disconnect()">Disconnect from page</button>
+    <button class="btn" onclick="exportData()">Export to JSON</button>
 
-    <div id="output" class="result" style="display: none;">
+    <div id="output" class="result hidden">
         <h3>Exported Data:</h3>
         <pre id="json-output"></pre>
     </div>
+    </main>
 
     <script type="module">
         import { Calx } from '../dist/calx.esm.js';
@@ -109,15 +76,14 @@
         console.log('Sheet:', window.workbook.getSheet('calculator'));
 
         // Make functions available globally
-        window.destroy = function() {
-            window.workbook.destroy();
-            alert('Workbook destroyed! Event listeners removed.');
+        window.disconnect = function() {
+            window.workbook.getElement().unmount();
         };
 
         window.exportData = function() {
             const data = window.workbook.exportJSON();
             document.getElementById('json-output').textContent = JSON.stringify(data, null, 2);
-            document.getElementById('output').style.display = 'block';
+            document.getElementById('output').classList.remove('hidden');
         };
     </script>
 </body>

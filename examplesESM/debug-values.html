@@ -1,23 +1,30 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Debug Initial Values</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Initial values - Calx.js examples</title>
+    <link rel="stylesheet" href="../docs/docs.css">
+    <link rel="stylesheet" href="../examples/styles.css">
+    <script src="../examples/navigation.js"></script>
 </head>
 <body>
-    <h1>Debug Initial Values</h1>
+    <main>
+        <h1>Initial values</h1>
+        <p class="intro">Logs the values read from the page to the browser console.</p>
 
-    <div id="test1" class="test-section">
-        <h3>Test 1</h3>
-        <input data-cell="A1" value="10" />
-        <input data-cell="A2" value="5" />
-        <span data-cell="A3" data-formula="A1+A2"></span>
-    </div>
+        <div id="test1" class="test-section" data-sheet="test1">
+            <h3>Test 1</h3>
+            <input data-cell="A1" value="10" />
+            <input data-cell="A2" value="5" />
+            <span data-cell="A3" data-formula="A1+A2"></span>
+        </div>
+    </main>
 
     <script type="module">
         import { Calx } from '../dist/calx.esm.js';
 
-        const elements = document.querySelectorAll('.test-section');
-        const workbook = Calx.createWorkbookFromElement(elements);
+        const workbook = Calx.createWorkbookFromElement('test1');
 
         console.log('=== DEBUG: Initial Values ===');
 

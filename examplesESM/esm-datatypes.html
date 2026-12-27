@@ -3,34 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Calx.js ESM - Data Types Example</title>
-    <link rel="stylesheet" href="styles.css">
+    <title>Data types - Calx.js examples</title>
+    <link rel="stylesheet" href="../docs/docs.css">
+    <link rel="stylesheet" href="../examples/styles.css">
+    <script src="../examples/navigation.js"></script>
 </head>
 <body>
-    <nav class="navbar">
-        <div class="navbar-content">
-            <a href="index.html" class="navbar-brand">
-                <span>📊</span> Calx.js ESM Examples
-            </a>
-            <div class="navbar-links">
-                <a href="index.html">Home</a>
-                <a href="esm-basic.html">Basic</a>
-                <a href="esm-datatypes.html" class="active">Data Types</a>
-                <a href="esm-dynamic-form.html">Dynamic Form</a>
-                <a href="esm-formatters.html">Formatters</a>
-                <a href="esm-multisheet.html">Multisheet</a>
-                <a href="esm-mortgage.html">Mortgage Calculator</a>
-                <a href="esm-advanced.html">Advanced</a>
-            </div>
-        </div>
-    </nav>
-
-    <div class="content narrow">
-        <h1>Data Types Example</h1>
-
-        <div class="alert alert-info">
-            <strong>Data Types:</strong> Calx.js supports number, text, date, and boolean types via the <code>data-type</code> attribute.
-        </div>
+    <main>
+        <h1>Data types</h1>
+        <p class="intro">Set <code>data-type</code> to <code>number</code>, <code>text</code>, <code>date</code> or <code>boolean</code> to choose how a value is read.</p>
 
         <h2>Number Type</h2>
         <form id="number-demo">
@@ -111,14 +92,7 @@
                 </div>
             </div>
         </form>
-
-        <footer class="footer">
-            <p>
-                <a href="index.html">← Back to Examples</a> |
-                <a href="https://github.com/xsanisty/calx.js" target="_blank">GitHub</a>
-            </p>
-        </footer>
-    </div>
+    </main>
 
     <script type="module">
         import { Calx } from '../dist/calx.esm.js';
