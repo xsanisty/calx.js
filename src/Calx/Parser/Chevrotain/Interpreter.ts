@@ -141,9 +141,12 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
             compare = (a, b) => a !== b;
         }
 
-        return this.hasArray([left, right])
-            ? this.arrayOperation(left, right, compare)
-            : compare(left, right);
+        // Comparing with an error gives that error
+        return this.mapElements([left, right], (a, b) => {
+            if (this.isErrorValue(a)) return a;
+            if (this.isErrorValue(b)) return b;
+            return compare(a, b);
+        });
     }
 
     additionExpression(ctx: any) {
@@ -426,16 +429,21 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
 
         if (this.hasArray([condition])) {
             // Only evaluate the branches that are taken by at least one element
-            const tests = this.toArrayResult(condition)!.toFlatArray().filter(test => !this.isError(test));
+            const tests = this.toArrayResult(condition)!.toFlatArray().filter(test => !this.isErrorValue(test));
             const whenTrue = tests.some(test => this.isTruthy(test)) ? this.visit(ctx.whenTrue[0]) : null;
             const whenFalse = ctx.whenFalse && tests.some(test => !this.isTruthy(test))
                 ? this.visit(ctx.whenFalse[0])
                 : false;
 
             return this.mapElements([condition, whenTrue, whenFalse], (test, a, b) => {
-                if (this.isError(test)) return test;
+                if (this.isErrorValue(test)) return test;
                 return this.isTruthy(test) ? a : b;
             });
+        }
+
+        // An error in the condition is the result, neither branch is evaluated
+        if (this.isErrorValue(condition)) {
+            return condition;
         }
 
         if (this.isTruthy(condition)) {
@@ -556,6 +564,12 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
 
         for (let i = 0; i < conditions.length; i++) {
             const condition = this.visit(conditions[i]);
+
+            // An error stops the search, unless an earlier condition was true
+            if (this.isErrorValue(condition)) {
+                return condition;
+            }
+
             if (this.isTruthy(condition)) {
                 return this.visit(values[i]);
             }
