@@ -105,7 +105,7 @@ const RangeIntersect = createToken({ name: "RangeIntersect", pattern: / +/ }); /
 // Add error constants
 const ErrorConstant = createToken({
     name: "ErrorConstant",
-    pattern: /#(DIV\/0!|N\/A|NAME\?|NULL!|NUM!|REF!|VALUE!|#SPILL!)/
+    pattern: /#(DIV\/0!|N\/A|NAME\?|NULL!|NUM!|REF!|VALUE!|SPILL!)/
 });
 
 // Add special function tokens

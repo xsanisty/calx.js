@@ -4,6 +4,7 @@ import { EventDispatcher } from "../Utility/EventDispatcher";
 import { DependencyBuilder } from "./DependencyBuilder";
 import { CellRegistry } from "../Sheet/CellRegistry";
 import { CircularReferenceConfig } from "./CircularReferenceConfig";
+import { recalculate } from "./Recalculation";
 
 export class DependencyTree {
 
@@ -16,7 +17,7 @@ export class DependencyTree {
     };
 
     /** Set of cell addresses that are part of circular references */
-    private circularCells: Set<string> = new Set();
+    private circularCells?: Set<string>;
 
     constructor(
         cellRegistry : CellRegistry,
@@ -39,6 +40,7 @@ export class DependencyTree {
 
     private _updateGraph(event: any)
     {
+        this.circularCells = undefined;
         // Rebuild the tree when a formula changes
         this.buildTree();
     }
@@ -72,12 +74,8 @@ export class DependencyTree {
      */
     topologicalSort() : Array<Array<Cell>> {
         const levels: Array<Array<Cell>> = [];
-        const visited = new Set<string>();
         const cellLevels = new Map<string, number>();
         const visiting = new Set<string>(); // Track cells being visited to detect cycles
-
-        // Clear the circular cells set before recalculating
-        this.circularCells.clear();
 
         // Calculate level for each cell based on its precedents
         const calculateLevel = (cell: Cell): number => {
@@ -87,33 +85,16 @@ export class DependencyTree {
 
             // Check for circular reference
             if (visiting.has(cell.address)) {
-                // Circular reference detected - assign a special level
-                // If circular references are enabled, we'll handle these separately
-                this.circularCells.add(cell.address); // Cache this cell as circular
-                cellLevels.set(cell.address, -1); // Mark as circular
+                // Circular reference, ignore the edge that closes the loop
                 return -1;
             }
 
             visiting.add(cell.address);
 
-            const precedents = cell.getPrecedents();
-            if (!precedents || Object.keys(precedents).length === 0) {
-                // No precedents, this is a leaf node (level 0)
-                cellLevels.set(cell.address, 0);
-                visiting.delete(cell.address);
-                return 0;
-            }
-
-            // Find the maximum level among precedents
+            // Find the maximum level among precedents, a cell without any is a leaf node (level 0)
             let maxLevel = -1;
-            for (const address in precedents) {
-                const precedent = precedents[address];
-                if (precedent) {
-                    const precedentLevel = calculateLevel(precedent);
-                    if (precedentLevel >= 0 && precedentLevel > maxLevel) {
-                        maxLevel = precedentLevel;
-                    }
-                }
+            for (const precedent of cell.getCalculationPrecedents()) {
+                maxLevel = Math.max(maxLevel, calculateLevel(precedent));
             }
 
             const level = maxLevel + 1;
@@ -124,16 +105,16 @@ export class DependencyTree {
 
         // Calculate levels for all cells with formulas
         this.cellRegistry.each((cell: Cell) => {
-            if (cell.formula && !visited.has(cell.address)) {
+            if (cell.formula) {
                 calculateLevel(cell);
             }
         });
 
-        // Group cells by level (only include cells with formulas and non-circular)
+        // Group cells by level (only include cells with formulas)
         cellLevels.forEach((level, address) => {
             const cell = this.cellRegistry.get(address);
-            // Only include cells that have formulas and are not circular (level >= 0)
-            if (cell && cell.formula && level >= 0) {
+            // Only include cells that have formulas
+            if (cell && cell.formula) {
                 if (!levels[level]) {
                     levels[level] = [];
                 }
@@ -194,6 +175,10 @@ export class DependencyTree {
      * @returns true if the cell is in a circular reference chain
      */
     public isInCircularReference(cell: Cell | string): boolean {
+        if (!this.circularCells) {
+            this.circularCells = new Set(this.getCircularCells().map(circular => circular.address));
+        }
+
         const address = typeof cell === 'string' ? cell : cell.address;
         return this.circularCells.has(address);
     }
@@ -266,8 +251,6 @@ export class DependencyTree {
                     for (let i = cycleStart; i < path.length; i++) {
                         if (!circularCells.some(c => c.address === path[i].address)) {
                             circularCells.push(path[i]);
-                            // Also add to the cached set
-                            this.circularCells.add(path[i].address);
                         }
                     }
                 }
@@ -322,12 +305,6 @@ export class DependencyTree {
         let iteration = 0;
         let maxChange = Infinity;
 
-        // Store previous values for change detection
-        const previousValues = new Map<string, any>();
-        cellsToCalculate.forEach(cell => {
-            previousValues.set(cell.address, cell.value);
-        });
-
         while (iteration < this.circularConfig.maxIterations && maxChange > this.circularConfig.maxChange) {
             iteration++;
             maxChange = 0;
@@ -335,7 +312,7 @@ export class DependencyTree {
             // Calculate all circular cells in this iteration
             for (const cell of cellsToCalculate) {
                 const oldValue = cell.value;
-                cell.calculate();
+                cell.evaluate();
                 const newValue = cell.value;
 
                 // Calculate change
@@ -350,6 +327,13 @@ export class DependencyTree {
                 break;
             }
         }
+
+        // Cells outside the loop follow once, with the final values
+        const circular = new Set<Cell>(cellsToCalculate);
+        const dependents = cellsToCalculate
+            .flatMap(cell => cell.getAffectedCells())
+            .filter(cell => !circular.has(cell));
+        recalculate(dependents, [], true);
 
         return iteration;
     }

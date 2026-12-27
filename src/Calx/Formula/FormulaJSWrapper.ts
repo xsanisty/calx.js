@@ -111,6 +111,10 @@ export class FormulaJSWrapper {
         return result;
     }
 
+    private transpose(rows: any[][]): any[][] {
+        return rows[0].map((_, col) => rows.map(row => row[col]));
+    }
+
     /**
      * Custom SORT function (Excel 365 dynamic array function)
      * SORT(array, [sort_index], [sort_order], [by_col])
@@ -127,28 +131,29 @@ export class FormulaJSWrapper {
             arr2D = array;
         }
 
+        if (byCol) {
+            return this.transpose(this.sortFunction(this.transpose(arr2D), sortIndex, sortOrder));
+        }
+
         // Make a copy to avoid mutating original
         const sorted = arr2D.map(row => [...row]);
 
-        // Sort by column (default) or by row
-        if (!byCol) {
-            // Sort rows based on the specified column index (1-based)
-            const colIdx = sortIndex - 1;
-            sorted.sort((a, b) => {
-                const aVal = a[colIdx];
-                const bVal = b[colIdx];
+        // Sort rows based on the specified column index (1-based)
+        const colIdx = sortIndex - 1;
+        sorted.sort((a, b) => {
+            const aVal = a[colIdx];
+            const bVal = b[colIdx];
 
-                // Handle nulls/undefined
-                if (aVal == null && bVal == null) return 0;
-                if (aVal == null) return sortOrder === 1 ? 1 : -1;
-                if (bVal == null) return sortOrder === 1 ? -1 : 1;
+            // Handle nulls/undefined
+            if (aVal == null && bVal == null) return 0;
+            if (aVal == null) return sortOrder === 1 ? 1 : -1;
+            if (bVal == null) return sortOrder === 1 ? -1 : 1;
 
-                // Compare values
-                if (aVal < bVal) return sortOrder === 1 ? -1 : 1;
-                if (aVal > bVal) return sortOrder === 1 ? 1 : -1;
-                return 0;
-            });
-        }
+            // Compare values
+            if (aVal < bVal) return sortOrder === 1 ? -1 : 1;
+            if (aVal > bVal) return sortOrder === 1 ? 1 : -1;
+            return 0;
+        });
 
         // Return as 1D array if it was originally 1D
         if (!Array.isArray(array[0])) {
@@ -181,6 +186,12 @@ export class FormulaJSWrapper {
             include1D = include.map(row => row[0]);
         } else {
             include1D = include;
+        }
+
+        // A single row of conditions selects columns
+        if (Array.isArray(include) && Array.isArray(include[0]) && include.length === 1 && include[0].length > 1) {
+            const columns = this.filterFunction(this.transpose(arr2D), include[0], ifEmpty);
+            return Array.isArray(columns) ? this.transpose(columns) : columns;
         }
 
         // Filter rows based on include array
@@ -220,6 +231,11 @@ export class FormulaJSWrapper {
             was1D = true;
         } else {
             arr2D = array;
+        }
+
+        if (byCol) {
+            const columns = this.uniqueFunction(this.transpose(arr2D), false, exactlyOnce);
+            return Array.isArray(columns) ? this.transpose(columns) : columns;
         }
 
         const unique: any[][] = [];

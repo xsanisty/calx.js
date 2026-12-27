@@ -94,7 +94,8 @@ export class DependencyBuilder {
         const remoteDeps: Record<string, boolean> = {};
 
         // Remove leading '=' if present
-        let cleanFormula = formula.startsWith('=') ? formula.substring(1) : formula;
+        // and $ markers, absolute references depend on the same cells as relative ones
+        let cleanFormula = (formula.startsWith('=') ? formula.substring(1) : formula).replace(/\$/g, '');
         const originalFormula = cleanFormula; // Keep original for function detection
 
         // Process patterns in order, replacing matched portions to prevent overlapping matches

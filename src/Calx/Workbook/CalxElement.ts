@@ -3,7 +3,7 @@ import { Data } from "./Data";
 import { Sheet } from "../Sheet";
 import { FormatterInterface } from "../Cell/Formatter";
 import { DataType } from "../Cell/DataType";
-import { Calx } from "../../calx";
+import { Calx } from "../../Calx";
 import { CellEvent } from "../Cell/CellEvent";
 
 interface SheetData {

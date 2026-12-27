@@ -6,8 +6,11 @@ import { SheetEvent, SheetState } from './Sheet/SheetEvent';
 import { CellRegistry } from './Sheet/CellRegistry';
 import { DependencyTree } from './Workbook/DependencyTree';
 import { DependencyBuilder } from './Workbook/DependencyBuilder';
+import { recalculate } from './Workbook/Recalculation';
 import { CellData } from './Workbook/Data';
 import { strToNum, numToStr, translateFormula, updateMovedReferences, getCellsInRange } from './Utility/Utility';
+
+type SpillRegion = { startRow : number, startCol : number, endRow : number, endCol : number };
 
 export class Sheet {
     private _el!: any;
@@ -19,6 +22,7 @@ export class Sheet {
     private _variables : Record<string, any> = {};
     private _depTree!: DependencyTree;
     private _autoCalculate : boolean = true;
+    private _spillRegions : Map<Cell, SpillRegion> = new Map();
 
     public needCalculate!: Array<string>;
     public needRender!: Array<any>;
@@ -67,21 +71,51 @@ export class Sheet {
     }
 
     /**
-     * Recalculate all dirty cells (used for dynamic precedents)
+     * Recalculate all dirty cells
      */
     public recalculateDirtyCells(): void {
-        // Temporarily disable auto-calculate to avoid infinite recursion
-        const wasAutoCalculate = this._autoCalculate;
-        this._autoCalculate = false;
+        recalculate(Object.values(this.cells).filter(cell => cell.isDirty()), [], true);
+    }
 
-        this._cells.each((cell: Cell) => {
-            if (cell.isDirty()) {
-                cell.calculate();
+    /**
+     * Get formula cells that are not calculated yet, or affected by changes on other cells
+     */
+    public getPendingCells(): Cell[] {
+        return Object.values(this.cells).filter(
+            cell => cell.formula && (cell.isDirty() || !cell.isCalculated())
+        );
+    }
+
+    /**
+     * Register the range an array formula fills, or wants to fill when it is blocked
+     */
+    public setSpillRegion(anchor: Cell, region: SpillRegion | undefined): void {
+        if (region) {
+            this._spillRegions.set(anchor, region);
+        } else {
+            this._spillRegions.delete(anchor);
+        }
+    }
+
+    /**
+     * Get array formulas, other than the one that filled the cell, that want to spill into it
+     */
+    public getSpillAnchorsCovering(cell: Cell): Cell[] {
+        if (this._spillRegions.size === 0) return [];
+
+        const col = strToNum(cell.address.replace(/[^A-Z]/g, ''));
+        const row = parseInt(cell.address.replace(/\D/g, ''));
+        const anchors: Cell[] = [];
+
+        this._spillRegions.forEach((region, anchor) => {
+            if (anchor !== cell && anchor.address !== cell.getSpillAnchor() &&
+                row >= region.startRow && row <= region.endRow &&
+                col >= region.startCol && col <= region.endCol) {
+                anchors.push(anchor);
             }
         });
 
-        // Restore auto-calculate setting
-        this._autoCalculate = wasAutoCalculate;
+        return anchors;
     }
 
     /**
@@ -134,40 +168,13 @@ export class Sheet {
             this.dispatcher.pauseListener();
         }
 
-        // Get calculation order from dependency tree
-        if (this._depTree) {
-            const calculationOrder = this._depTree.topologicalSort();
-
-            // Calculate cells in order (level by level)
-            for (const level of calculationOrder) {
-                // Skip undefined levels
-                if (!level) continue;
-
-                for (const cell of level) {
-                    if (cell.isDirty() || !cell.isCalculated()) {
-                        cell.calculate();
-                    }
-                }
-            }
-
-            // After dependency tree calculation, also calculate cells with dynamic precedents
-            // that might not be in the tree (e.g., cells with only column/row references)
-            this._cells.each((cell: Cell) => {
-                if (cell.hasDynamicPrecedents() && (cell.isDirty() || !cell.isCalculated())) {
-                    cell.calculate();
-                }
-            });
-
-            // Handle circular references if enabled
-            const circularConfig = this._depTree.getCircularReferenceConfig();
-            if (circularConfig.enabled && this._depTree.checkCircularReference()) {
-                this._depTree.resolveCircularReferences();
-            }
+        if (!this._depTree) {
+            // Never built, calculate everything
+            this._cells.each((cell: Cell) => cell.markAsDirty());
+            this.recalculateDirtyCells();
         } else {
-            // No dependency tree, calculate all cells
-            for (const address in this.cells) {
-                this.cells[address].calculate();
-            }
+            recalculate(this.getPendingCells(), [], true);
+            this.resolveCircularReferences();
         }
 
         this.dispatcher.resumeListener();
@@ -320,6 +327,15 @@ export class Sheet {
     }
 
     /**
+     * Iterate over circular references until they settle, if enabled for this sheet
+     */
+    public resolveCircularReferences(): void {
+        if (this._depTree?.getCircularReferenceConfig().enabled && this._depTree.checkCircularReference()) {
+            this._depTree.resolveCircularReferences();
+        }
+    }
+
+    /**
      * Check if a cell is part of a circular reference
      * @param cell The cell to check (can be Cell object or address string)
      * @returns true if the cell is in a circular reference chain
@@ -333,21 +349,22 @@ export class Sheet {
      * when a cell at the given address is created or modified
      */
     public invalidateDynamicDependents(address: string): void {
-        // Parse the address to get column and row
-        const match = address.match(/^([A-Z]+)(\d+)$/);
-        if (!match) return;
+        this.getDynamicDependents(address).forEach(cell => cell.markAsDirty());
+    }
 
-        const column = match[1];
-        const row = parseInt(match[2]);
+    /**
+     * Get cells, on any sheet, with column/row ranges that include the given address
+     */
+    public getDynamicDependents(address: string): Cell[] {
+        const dependents: Cell[] = [];
 
-        // Check all cells in the sheet for dynamic dependencies
-        this._cells.each((cell: Cell) => {
-            if (cell.hasDynamicPrecedents()) {
-                if (cell.dependsOnColumn(column) || cell.dependsOnRow(row)) {
-                    cell.markAsDirty();
-                }
+        this.workbook?.dynamicCells.forEach(cell => {
+            if (cell.dependsOnAddress(address, this.name)) {
+                dependents.push(cell);
             }
         });
+
+        return dependents;
     }
 
     /**
@@ -413,7 +430,7 @@ export class Sheet {
             for (let col = startColNum; col <= endColNum; col++) {
                 const address = numToCol(col) + row;
                 const cell = this._cells.get(address);
-                result.push(cell ? cell.value : null);
+                result.push(cell.value);
             }
         }
 
@@ -601,6 +618,10 @@ export class Sheet {
         srcCellAddresses.forEach(addr => {
             if (this._cells.has(addr)) {
                 const cell = this._cells.get(addr);
+
+                // Spilled values follow their array formula
+                if (cell.isSpilledByFormula() && srcCellAddresses.includes(cell.getSpillAnchor()!)) return;
+
                 cellData.push({
                     address: addr,
                     value: cell.value,
@@ -726,6 +747,9 @@ export class Sheet {
             if (this._cells.has(srcAddr)) {
                 const srcCell = this._cells.get(srcAddr);
 
+                // Spilled values follow their array formula
+                if (srcCell.isSpilledByFormula() && srcCellAddresses.includes(srcCell.getSpillAnchor()!)) return;
+
                 // Calculate destination address
                 const srcColMatch = srcAddr.match(/[A-Z]+/)?.[0] || 'A';
                 const srcRowMatch = parseInt(srcAddr.match(/\d+/)?.[0] || '1');
@@ -784,119 +808,22 @@ export class Sheet {
             return true; // Empty array, nothing to spill
         }
 
-        // Parse anchor address
-        const anchorMatch = anchorAddress.match(/^([A-Z]+)(\d+)$/i);
-        if (!anchorMatch) {
-            return false;
-        }
-
-        const anchorCol = anchorMatch[1].toUpperCase();
-        const anchorRow = parseInt(anchorMatch[2]);
-        const anchorColNum = strToNum(anchorCol);
-
-        // Determine spill dimensions
-        const rows = values.length;
-        const cols = values[0].length || 1;
-
-        // Calculate spill range
-        const spillEndCol = numToStr(anchorColNum + cols - 1);
-        const spillEndRow = anchorRow + rows - 1;
-        const spillRange = `${anchorAddress}:${spillEndCol}${spillEndRow}`;
-
-        // Check if anchor itself is valid (not a spill result from another anchor)
-        if (this._cells.has(anchorAddress)) {
-            const anchorCell = this._cells.get(anchorAddress);
-            if (anchorCell.isSpillResult() && anchorCell.getSpillAnchor() !== anchorAddress) {
-                return false; // Can't use a spill result as an anchor
-            }
-        }
-
-        // Check if spill range is blocked (except the anchor cell itself)
-        for (let rowIdx = 0; rowIdx < rows; rowIdx++) {
-            for (let colIdx = 0; colIdx < cols; colIdx++) {
-                const targetCol = numToStr(anchorColNum + colIdx);
-                const targetRow = anchorRow + rowIdx;
-                const targetAddress = `${targetCol}${targetRow}`;
-
-                // Skip anchor cell
-                if (targetAddress === anchorAddress) {
-                    continue;
-                }
-
-                // Check if cell exists and has a value (blocks spill)
-                if (this._cells.has(targetAddress)) {
-                    const existingCell = this._cells.get(targetAddress);
-                    // Cell blocks spill if it has its own formula or non-empty value
-                    // But allow overwriting previous spill results
-                    if (existingCell.formula || (existingCell.value !== null && existingCell.value !== undefined && existingCell.value !== '')) {
-                        // Check if it's not a spill result from this anchor
-                        if (!existingCell.isSpillResult() || existingCell.getSpillAnchor() !== anchorAddress) {
-                            return false; // Blocked - return #SPILL! error
-                        }
-                    }
-                }
-            }
-        }
-
-        // Clear any previous spill results from this anchor
-        this.clearSpillResults(anchorAddress);
-
-        // Create/update spill cells
-        for (let rowIdx = 0; rowIdx < rows; rowIdx++) {
-            const row = values[rowIdx];
-            if (!Array.isArray(row)) continue;
-
-            for (let colIdx = 0; colIdx < row.length; colIdx++) {
-                const value = row[colIdx];
-                const targetCol = numToStr(anchorColNum + colIdx);
-                const targetRow = anchorRow + rowIdx;
-                const targetAddress = `${targetCol}${targetRow}`;
-
-                if (targetAddress === anchorAddress) {
-                    // Update anchor cell with first value
-                    const anchorCell = this._cells.get(anchorAddress);
-                    anchorCell.value = value; // Set the anchor's value to the first array value
-                    anchorCell.setSpillRange(spillRange);
-                    anchorCell.setArrayAnchor(true);
-                } else {
-                    // Create/update spill result cell
-                    let spillCell: Cell;
-                    if (this._cells.has(targetAddress)) {
-                        spillCell = this._cells.get(targetAddress);
-                    } else {
-                        spillCell = this.createCell(targetAddress, {});
-                    }
-
-                    spillCell.setAsSpillResult(anchorAddress, value);
-                }
-            }
-        }
-
-        return true; // Success
+        return this._cells.get(anchorAddress).spillValues(values);
     }
 
     /**
      * Clear all spill result cells for a given anchor
      */
     public clearSpillResults(anchorAddress: string): void {
-        const cellsToRemove: Cell[] = [];
+        this.getCellIfExists(anchorAddress)?.clearSpillResults();
+    }
 
-        this._cells.each((cell: Cell) => {
-            if (cell.isSpillResult() && cell.getSpillAnchor() === anchorAddress) {
-                cellsToRemove.push(cell);
-            }
-        });
-
-        // Remove the spill result cells
-        cellsToRemove.forEach(cell => {
+    /**
+     * Drop a cell that only existed to show a spilled value
+     */
+    public removeSpillCell(cell: Cell): void {
+        if (this.getCellIfExists(cell.address) === cell) {
             this._cells.remove(cell);
-        });
-
-        // Clear anchor cell's array properties
-        if (this._cells.has(anchorAddress)) {
-            const anchorCell = this._cells.get(anchorAddress);
-            anchorCell.setArrayAnchor(false);
-            anchorCell.setSpillRange(undefined);
         }
     }
 

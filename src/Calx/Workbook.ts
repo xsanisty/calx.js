@@ -11,6 +11,7 @@ import { Comparator } from "./Utility/Comparator";
 import { DependencyTree } from "./Workbook/DependencyTree";
 import { DependencyBuilder } from "./Workbook/DependencyBuilder";
 import type { CalxElement } from "./Workbook/CalxElement";
+import { recalculate } from "./Workbook/Recalculation";
 
 /**
  * Create parser instance with shared context
@@ -29,6 +30,9 @@ export class Workbook {
     private _nameManager : NameManager
     private _autoCalculate : boolean = true;
     private _element?: CalxElement;
+
+    /** Cells with whole column/row references, on any sheet */
+    public readonly dynamicCells : Set<Cell> = new Set();
 
     private _deps!: DependencyTree;
     private _dependencyBuilder: DependencyBuilder;
@@ -143,9 +147,15 @@ export class Workbook {
             this.build();
         }
 
-        // Calculate all sheets in dependency order
+        // Calculate all sheets together, formulas may refer back and forth between them
+        recalculate(
+            Object.values(this._sheets).flatMap(sheet => sheet.getPendingCells()),
+            [],
+            true
+        );
+
         for (const sheetName in this._sheets) {
-            this._sheets[sheetName].calculate();
+            this._sheets[sheetName].resolveCircularReferences();
         }
     }
 
@@ -429,6 +439,9 @@ export class Workbook {
             for (const address in allCells) {
                 const cell = allCells[address];
                 const cellData: CellData = {};
+
+                // Spilled values are recreated by the array formula
+                if (cell.isSpilledByFormula()) continue;
 
                 if (cell.formula) {
                     cellData.formula = cell.formula;
