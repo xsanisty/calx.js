@@ -407,6 +407,13 @@ export class Cell {
     }
 
     /**
+     * Get cell format
+     */
+    public getFormat() : string | undefined {
+        return this.format;
+    }
+
+    /**
      * Set cell formatter
      */
     public setFormatter(formatter: any) {
