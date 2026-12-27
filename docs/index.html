@@ -3,465 +3,85 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>jQuery Calx 3.0 - Documentation</title>
-    <link rel="stylesheet" href="../examples/styles.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
-    <style>
-        .docs-container {
-            display: flex;
-            max-width: 1400px;
-            margin: 0 auto;
-            padding: 20px;
-            gap: 30px;
-            align-items: flex-start;
-        }
-
-        .sidebar {
-            margin-top:20px;
-            width: 280px;
-            flex-shrink: 0;
-            position: sticky;
-            top: 80px;
-            align-self: flex-start;
-            height: fit-content;
-            max-height: calc(100vh - 100px);
-            overflow-y: auto;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border-radius: 12px;
-            padding: 0;
-            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
-        }
-
-        .sidebar::-webkit-scrollbar {
-            width: 6px;
-        }
-
-        .sidebar::-webkit-scrollbar-track {
-            background: rgba(255,255,255,0.1);
-            border-radius: 10px;
-        }
-
-        .sidebar::-webkit-scrollbar-thumb {
-            background: rgba(255,255,255,0.3);
-            border-radius: 10px;
-        }
-
-        .sidebar::-webkit-scrollbar-thumb:hover {
-            background: rgba(255,255,255,0.5);
-        }
-
-        .sidebar h3 {
-            margin: 0;
-            padding: 25px 20px 20px;
-            color: white;
-            font-size: 16px;
-            font-weight: 600;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-            border-bottom: 1px solid rgba(255,255,255,0.2);
-        }
-
-        .sidebar nav {
-            padding: 10px 0;
-        }
-
-        .sidebar nav ul {
-            list-style: none;
-            padding: 0;
-            margin: 0;
-        }
-
-        .sidebar nav li {
-            margin: 0;
-            position: relative;
-        }
-
-        .sidebar nav a {
-            display: flex;
-            align-items: center;
-            padding: 12px 20px;
-            color: rgba(255,255,255,0.85);
-            text-decoration: none;
-            transition: all 0.3s ease;
-            font-size: 14px;
-            font-weight: 500;
-            position: relative;
-            border-left: 3px solid transparent;
-        }
-
-        .sidebar nav a::before {
-            content: '▸';
-            margin-right: 10px;
-            opacity: 0;
-            transform: translateX(-5px);
-            transition: all 0.3s ease;
-        }
-
-        .sidebar nav a:hover {
-            background: rgba(255,255,255,0.1);
-            color: white;
-            border-left-color: rgba(255,255,255,0.5);
-            padding-left: 25px;
-        }
-
-        .sidebar nav a:hover::before {
-            opacity: 1;
-            transform: translateX(0);
-        }
-
-        .sidebar nav a.active {
-            background: rgba(255,255,255,0.2);
-            color: white;
-            border-left-color: white;
-            font-weight: 600;
-            box-shadow: inset 0 0 20px rgba(0,0,0,0.1);
-        }
-
-        .sidebar nav a.active::before {
-            content: '●';
-            opacity: 1;
-            transform: translateX(0);
-            font-size: 8px;
-        }
-
-        @media (max-width: 768px) {
-            .docs-container {
-                flex-direction: column;
-            }
-            .sidebar {
-                width: 100%;
-                position: static;
-                max-height: none;
-            }
-        }
-
-        .content {
-            flex: 1;
-            min-width: 0;
-            max-width: 1200px;
-        }
-
-        .hero {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 60px 30px;
-            text-align: center;
-            border-radius: 12px;
-            margin-bottom: 40px;
-        }
-
-        .hero h1 {
-            font-size: 48px;
-            margin: 0 0 20px 0;
-        }
-
-        .hero p {
-            font-size: 20px;
-            opacity: 0.9;
-            margin: 0;
-        }
-
-        .version-badge {
-            display: inline-block;
-            background: rgba(255,255,255,0.2);
-            padding: 8px 16px;
-            border-radius: 20px;
-            margin-top: 20px;
-            font-size: 14px;
-        }
-
-        .doc-section {
-            background: white;
-            border-radius: 8px;
-            padding: 30px;
-            margin-bottom: 30px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-        }
-
-        .doc-section h2 {
-            color: #667eea;
-            margin-top: 0;
-            border-bottom: 2px solid #f0f0f0;
-            padding-bottom: 15px;
-        }
-
-        .doc-section h3 {
-            color: #555;
-            margin-top: 30px;
-        }
-
-        .feature-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 20px;
-            margin: 30px 0;
-        }
-
-        @media (max-width: 768px) {
-            .feature-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        .feature-item {
-            padding: 20px;
-            background: #f7fafc;
-            border-radius: 8px;
-            border-left: 4px solid #667eea;
-        }
-
-        .feature-item h4 {
-            margin: 0 0 10px 0;
-            color: #667eea;
-        }
-
-        .feature-item p {
-            margin: 0;
-            color: #666;
-            font-size: 14px;
-        }
-
-        .code-block {
-            margin: 20px 0;
-            border-radius: 8px;
-            overflow: hidden;
-        }
-
-        .code-block pre {
-            margin: 0 !important;
-            border-radius: 8px;
-
-        .code-block code {
-            font-family: 'Monaco', 'Courier New', monospace;
-            font-size: 14px;
-            line-height: 1.6;
-        }
-
-        .migration-note {
-            background: #fff3cd;
-            border-left: 4px solid #ffc107;
-            padding: 15px 20px;
-            margin: 20px 0;
-            border-radius: 4px;
-        }
-
-        .migration-note h4 {
-            margin: 0 0 10px 0;
-            color: #856404;
-        }
-
-        .api-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 20px 0;
-        }
-
-        .api-table th {
-            background: #f7fafc;
-            padding: 12px;
-            text-align: left;
-            font-weight: bold;
-            border-bottom: 2px solid #e2e8f0;
-        }
-
-        .api-table td {
-            padding: 12px;
-            border-bottom: 1px solid #f0f0f0;
-        }
-
-        .api-table code {
-            background: #f4f4f4;
-            padding: 2px 6px;
-            border-radius: 3px;
-            font-size: 13px;
-        }
-
-        .quick-links {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 15px;
-            margin: 30px 0;
-        }
-
-        .quick-link {
-            display: block;
-            padding: 15px;
-            background: #f7fafc;
-            border-radius: 8px;
-            text-decoration: none;
-            color: #667eea;
-            font-weight: bold;
-            text-align: center;
-            transition: all 0.3s;
-        }
-
-        .quick-link:hover {
-            background: #667eea;
-            color: white;
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
-        }
-
-        .toc {
-            background: #f7fafc;
-            padding: 20px;
-            border-radius: 8px;
-            margin: 20px 0;
-        }
-
-        .toc h3 {
-            margin-top: 0;
-            color: #667eea;
-        }
-
-        .toc ul {
-            list-style: none;
-            padding: 0;
-        }
-
-        .toc li {
-            margin: 10px 0;
-        }
-
-        .toc a {
-            color: #555;
-            text-decoration: none;
-            transition: color 0.3s;
-        }
-
-        .toc a:hover {
-            color: #667eea;
-        }
-    </style>
+    <title>Calx.js documentation</title>
+    <meta name="description" content="Documentation for Calx.js, a spreadsheet calculation engine for HTML forms.">
+    <script>
+        // Set the theme before the page is drawn
+        (function () {
+            var saved = null;
+            try { saved = localStorage.getItem('calx-theme'); } catch (e) { /* storage is blocked */ }
+            var system = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            document.documentElement.dataset.theme = saved === 'dark' || saved === 'light' ? saved : system;
+        })();
+    </script>
+    <link rel="stylesheet" href="docs.css">
 </head>
 <body>
-    <nav class="navbar">
-        <div class="navbar-content">
-            <a href="../examples/index.html" class="navbar-brand">
-                <span>📊</span> jQuery Calx 3.0
-            </a>
-            <div class="navbar-links">
-                <a href="index.html" class="active">Documentation</a>
-                <a href="../examples/index.html">Examples</a>
-                <a href="https://github.com/xsanisty/calx.js" target="_blank">GitHub</a>
-            </div>
+    <header class="header">
+        <div class="header-inner">
+            <a href="index.html" class="brand">Calx.js</a>
+            <a href="../examples/index.html">Examples</a>
+            <a href="https://github.com/xsanisty/calx.js">GitHub</a>
+            <button type="button" class="theme-toggle" id="theme-toggle">Dark mode</button>
         </div>
-    </nav>
+    </header>
 
-    <div class="docs-container">
-        <!-- Sidebar Navigation -->
-        <aside class="sidebar">
-            <h3>📑 Documentation</h3>
-            <nav>
-                <ul>
-                    <li><a href="#introduction" class="nav-link">Introduction</a></li>
-                    <li><a href="#whats-new" class="nav-link">What's New in 3.0</a></li>
-                    <li><a href="#installation" class="nav-link">Installation</a></li>
-                    <li><a href="#quick-start" class="nav-link">Quick Start</a></li>
-                    <li><a href="#migration" class="nav-link">Migration from 2.x</a></li>
-                    <li><a href="#features" class="nav-link">Key Features</a></li>
-                    <li><a href="#api" class="nav-link">API Reference</a></li>
-                    <li><a href="#examples-link" class="nav-link">Live Examples</a></li>
-                    <li><a href="#contributing" class="nav-link">Contributing</a></li>
-                </ul>
-            </nav>
-        </aside>
+    <div class="layout">
+        <nav class="toc" aria-label="On this page">
+            <ul>
+                <li><a href="#introduction">Introduction</a></li>
+                <li><a href="#installation">Installation</a></li>
+                <li><a href="#quick-start">Quick start</a></li>
+                <li><a href="#features">Attributes and formats</a></li>
+                <li><a href="#formulas">Formulas</a></li>
+                <li><a href="#api">jQuery API</a></li>
+                <li><a href="#core-api">Core API</a></li>
+                <li><a href="#migration">Migrating from 2.x</a></li>
+                <li><a href="#examples-link">Examples</a></li>
+                <li><a href="#contributing">Contributing</a></li>
+            </ul>
+        </nav>
 
-        <!-- Main Content -->
-        <div class="content">
-            <div class="hero">
-                <h1>jQuery Calx 3.0</h1>
-                <p>Modern spreadsheet-like calculation engine for the web</p>
-                <div class="version-badge">Version 3.0.0 | TypeScript Rewrite</div>
-            </div>
+        <main>
+            <section id="introduction">
+                <h1>Calx.js</h1>
+                <p>
+                    Calx.js adds spreadsheet formulas to HTML forms. Give an element a cell address or a formula,
+                    and its value is recalculated whenever a cell it depends on changes.
+                </p>
+                <p>
+                    Version 3 is a TypeScript rewrite of jQuery Calx. Use it as a jQuery plugin, or use the
+                    calculation engine on its own without jQuery.
+                </p>
+            </section>
 
-        <!-- Introduction -->
-        <div class="doc-section scroll-padding" id="introduction">
-            <h2>📖 Introduction</h2>
-            <p>
-                jQuery Calx 3.0 is a complete TypeScript rewrite of the popular jQuery Calx plugin. It transforms
-                your HTML forms into powerful spreadsheet-like calculators with real-time formula evaluation,
-                cell dependencies, and Excel-compatible functions.
-            </p>
-            <p>
-                Whether you're building a mortgage calculator, invoice generator, order form, or any interactive
-                calculation interface, jQuery Calx provides an intuitive and powerful solution.
-            </p>
-        </div>
-
-        <!-- What's New -->
-        <div class="doc-section scroll-padding" id="whats-new">
-            <h2>✨ What's New in 3.0</h2>
-
-            <div class="feature-grid">
-                <div class="feature-item">
-                    <h4>🔧 TypeScript Rewrite</h4>
-                    <p>Complete rewrite in TypeScript for better type safety and developer experience</p>
-                </div>
-
-                <div class="feature-item">
-                    <h4>⚡ Dynamic Precedents</h4>
-                    <p>Optimized dependency tracking with pattern-based precedent detection</p>
-                </div>
-
-                <div class="feature-item">
-                    <h4>💰 Input Masking</h4>
-                    <p>Built-in formatters with parse/format methods for currency, percentage, and more</p>
-                </div>
-
-                <div class="feature-item">
-                    <h4>🎨 Conditional Styling</h4>
-                    <p>Apply CSS styles based on cell values with data-style-if attribute</p>
-                </div>
-
-                <div class="feature-item">
-                    <h4>🏷️ Named Variables</h4>
-                    <p>Use readable variable names with data-var attribute (e.g., TAX, DISCOUNT)</p>
-                </div>
-
-                <div class="feature-item">
-                    <h4>📊 Multi-Sheet Support</h4>
-                    <p>Work with multiple calculation sheets and cross-sheet references</p>
-                </div>
-
-                <div class="feature-item">
-                    <h4>🚀 Auto CALX Addresses</h4>
-                    <p>Formula-only cells automatically assigned addresses (CALX1, CALX2, etc.)</p>
-                </div>
-
-                <div class="feature-item">
-                    <h4>📱 Responsive Design</h4>
-                    <p>Mobile-friendly examples and modern UI components</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Installation -->
-        <div class="doc-section scroll-padding" id="installation">
-            <h2>📦 Installation</h2>
-
-            <h3>Via CDN (Coming Soon)</h3>
-            <div class="code-block">
-                <pre><code class="language-html">&lt;!-- jQuery (required) --&gt;
-&lt;script src="https://code.jquery.com/jquery-3.6.0.min.js"&gt;&lt;/script&gt;
-
-&lt;!-- jQuery Calx --&gt;
-&lt;script src="https://cdn.jsdelivr.net/npm/@xsanisty/calxjs@3.0.0/dist/jquery.calx.js"&gt;&lt;/script&gt;</code></pre>
-            </div>
-
-            <h3>Via NPM</h3>
-            <div class="code-block">
+            <section id="installation">
+                <h2>Installation</h2>
                 <pre><code class="language-bash">npm install @xsanisty/calxjs</code></pre>
-            <h3>Manual Download</h3>
-            <p>Download the latest release from <a href="https://github.com/xsanisty/calx.js/releases" target="_blank">GitHub Releases</a></p>
-        </div>
+                <p>For the jQuery plugin, load jQuery first:</p>
+                <pre><code class="language-html">&lt;script src="https://code.jquery.com/jquery-3.6.0.min.js"&gt;&lt;/script&gt;
+&lt;script src="node_modules/@xsanisty/calxjs/dist/jquery.calx.js"&gt;&lt;/script&gt;</code></pre>
 
-        <!-- Quick Start -->
-        <div class="doc-section scroll-padding" id="quick-start">
-            <h2>🚀 Quick Start</h2>
+                <h3>Builds</h3>
+                <p>The thin builds are about 40% smaller, but need Formula.js loaded separately.</p>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>File</th><th>Contents</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><code>dist/index.js</code></td><td>Core engine</td></tr>
+                            <tr><td><code>dist/jquery.calx.js</code></td><td>Core engine and jQuery plugin</td></tr>
+                            <tr><td><code>dist/calx.thin.js</code></td><td>Core engine without Formula.js</td></tr>
+                            <tr><td><code>dist/jquery.calx.thin.js</code></td><td>jQuery plugin without Formula.js</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
 
-            <h3>Basic Example</h3>
-            <div class="code-block">
+            <section id="quick-start">
+                <h2>Quick start</h2>
+                <p>Mark up the form, then call <code>calx()</code> on it:</p>
                 <pre><code class="language-html">&lt;form id="calculator"&gt;
     &lt;input type="number" data-cell="A1" value="10"&gt;
     &lt;input type="number" data-cell="A2" value="20"&gt;
@@ -471,327 +91,321 @@
 &lt;script&gt;
     $('#calculator').calx();
 &lt;/script&gt;</code></pre>
-            </div>
 
-            <h3>With Formatting</h3>
-            <div class="code-block">
+                <p>
+                    Cells can also have names and formats. An element with a formula but no address gets one
+                    automatically (<code>CALX1</code>, <code>CALX2</code> and so on).
+                </p>
                 <pre><code class="language-html">&lt;form id="invoice"&gt;
     &lt;input data-cell="A1" data-var="PRICE" value="100" data-format="currency"&gt;
     &lt;input data-cell="A2" data-var="QTY" value="5"&gt;
-    &lt;input data-cell="A3" data-var="TAX" value="0.08" data-format="percent"&gt;
+    &lt;input data-cell="A3" data-var="TAX" value="8%" data-format="percent"&gt;
     &lt;input data-formula="PRICE*QTY*(1+TAX)" data-format="currency" readonly&gt;
 &lt;/form&gt;
 
 &lt;script&gt;
-    $('#invoice').calx({ autoCalculate: true });
+    $('#invoice').calx();
 &lt;/script&gt;</code></pre>
-        </div>
+            </section>
 
-        <!-- Migration Guide -->
-        <div class="doc-section scroll-padding" id="migration">
-            <h2>🔄 Migration from 2.x to 3.0</h2>
+            <section id="features">
+                <h2>Attributes and formats</h2>
 
-            <div class="migration-note">
-                <h4>✅ Backward Compatible</h4>
-                <p>jQuery Calx 3.0 maintains full backward compatibility with 2.x. Your existing code will continue to work without changes.</p>
-            </div>
+                <h3>Data attributes</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>Attribute</th><th>Description</th><th>Example</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><code>data-cell</code></td><td>Cell address</td><td><code>A1</code></td></tr>
+                            <tr><td><code>data-formula</code></td><td>Formula</td><td><code>A1+A2</code></td></tr>
+                            <tr><td><code>data-format</code></td><td>Name of a formatter</td><td><code>currency</code></td></tr>
+                            <tr><td><code>data-type</code></td><td><code>number</code> (default), <code>text</code>, <code>boolean</code> or <code>date</code></td><td><code>date</code></td></tr>
+                            <tr><td><code>data-var</code></td><td>Name to use for the cell in formulas</td><td><code>TAX</code></td></tr>
+                            <tr><td><code>data-style-if</code></td><td>Name of a style formatter</td><td><code>negative</code></td></tr>
+                            <tr><td><code>data-sheet</code></td><td>Sheet name, if the sheet element has no <code>id</code></td><td><code>Sales</code></td></tr>
+                        </tbody>
+                    </table>
+                </div>
 
-            <h3>1. TypeScript Rewrite</h3>
-            <p><strong>What changed:</strong> Complete rewrite in TypeScript with improved type safety and modern architecture.</p>
-            <p>The jQuery plugin API remains the same, but the underlying implementation is now TypeScript-based with better maintainability and extensibility.</p>
+                <h3>Formatters</h3>
+                <p>A formatted input shows its raw value while it is being edited.</p>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>Name</th><th>Value</th><th>Shown as</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><code>currency</code></td><td>4000</td><td>$4,000.00</td></tr>
+                            <tr><td><code>percent</code></td><td>0.25</td><td>25.00%</td></tr>
+                            <tr><td><code>number</code></td><td>1234.5</td><td>1234.50</td></tr>
+                            <tr><td><code>integer</code></td><td>123.7</td><td>124</td></tr>
+                            <tr><td><code>text</code></td><td>Hello</td><td>Hello</td></tr>
+                        </tbody>
+                    </table>
+                </div>
 
-            <h3>2. Enhanced Style Formatters</h3>
-            <p><strong>Improved:</strong> Style formatters now properly reset styles when conditions change.</p>
-            <div class="code-block">
-                <pre><code class="language-javascript">&lt;!-- Conditional styling (existed in 2.x, improved in 3.0) --&gt;
-&lt;input data-formula="Revenue-Expenses" data-style-if="negative"&gt;
+                <h3>Style formatters</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>Name</th><th>Applies when</th><th>Text color</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><code>negative</code></td><td>value &lt; 0</td><td>red</td></tr>
+                            <tr><td><code>positive</code></td><td>value &gt; 0</td><td>green</td></tr>
+                            <tr><td><code>zero</code></td><td>value = 0</td><td>gray</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
 
-&lt;!-- Custom style formatter --&gt;
-$.calx.registerStyleFormatter('myStyle', function(value) {
-    if (value > 100) return { color: 'red', fontWeight: 'bold' };
-    return { color: '' }; // Properly resets in 3.0
-});</code></pre>
-            </div>
+            <section id="formulas">
+                <h2>Formulas</h2>
+                <p>
+                    Formulas use spreadsheet syntax, with or without a leading <code>=</code>. More than 400
+                    functions are available through <a href="https://formulajs.info/">Formula.js</a>.
+                </p>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>Feature</th><th>Example</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Ranges</td><td><code>SUM(A1:A10)</code></td></tr>
+                            <tr><td>Whole columns</td><td><code>SUM(A:A)</code></td></tr>
+                            <tr><td>Absolute references</td><td><code>$A$1*2</code></td></tr>
+                            <tr><td>Other sheets</td><td><code>Sales!A1*2</code></td></tr>
+                            <tr><td>Array constants</td><td><code>{1,2,3}</code> for a row, <code>{1;2;3}</code> for a column</td></tr>
+                            <tr><td>Element-wise calculation</td><td><code>A1:A3*2</code></td></tr>
+                            <tr><td>Array functions</td><td><code>SEQUENCE</code>, <code>FILTER</code>, <code>SORT</code>, <code>UNIQUE</code></td></tr>
+                            <tr><td>Spilled range</td><td><code>SUM(A1#)</code></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>
+                    A formula that returns several values fills the cells next to it. If one of those cells is
+                    already in use, the formula shows <code>#SPILL!</code> until that cell is cleared.
+                </p>
+            </section>
 
-            <h3>3. Improved Parser</h3>
-            <p><strong>What changed:</strong> Updated formula parser with better error handling and support for more complex expressions.</p>
-            <p>All existing formulas continue to work, with additional support for nested functions and complex calculations.</p>
+            <section id="api">
+                <h2>jQuery API</h2>
 
-            <h3>4. Named Variables (Available since 2.0)</h3>
-            <p>Use <code>data-var</code> for readable cell references. This feature existed in 2.x and continues to work in 3.0.</p>
-            <div class="code-block">
-                <pre><code class="language-html">&lt;input data-cell="A1" data-var="PRINCIPAL" value="250000"&gt;
-&lt;input data-cell="A2" data-var="RATE" value="6.5"&gt;
-&lt;input data-formula="PMT(RATE/100/12, 360, -PRINCIPAL)" readonly&gt;</code></pre>
-            </div>
-        </div>
-
-        <!-- Key Features -->
-        <div class="doc-section scroll-padding" id="features">
-            <h2>🎯 Key Features</h2>
-
-            <h3>Supported Data Attributes</h3>
-            <table class="api-table">
-                <thead>
-                    <tr>
-                        <th>Attribute</th>
-                        <th>Description</th>
-                        <th>Example</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><code>data-cell</code></td>
-                        <td>Cell address (A1, B5, etc.)</td>
-                        <td><code>data-cell="A1"</code></td>
-                    </tr>
-                    <tr>
-                        <td><code>data-formula</code></td>
-                        <td>Formula expression</td>
-                        <td><code>data-formula="A1+A2"</code></td>
-                    </tr>
-                    <tr>
-                        <td><code>data-format</code></td>
-                        <td>Formatter name</td>
-                        <td><code>data-format="currency"</code></td>
-                    </tr>
-                    <tr>
-                        <td><code>data-type</code></td>
-                        <td>Data type (number, text, boolean)</td>
-                        <td><code>data-type="number"</code></td>
-                    </tr>
-                    <tr>
-                        <td><code>data-var</code></td>
-                        <td>Named variable</td>
-                        <td><code>data-var="TAX"</code></td>
-                    </tr>
-                    <tr>
-                        <td><code>data-style-if</code></td>
-                        <td>Conditional style formatter</td>
-                        <td><code>data-style-if="negative"</code></td>
-                    </tr>
-                    <tr>
-                        <td><code>data-sheet</code></td>
-                        <td>Sheet name for multi-sheet</td>
-                        <td><code>data-sheet="Sales"</code></td>
-                    </tr>
-                </tbody>
-            </table>
-
-            <h3>Built-in Formatters</h3>
-            <table class="api-table">
-                <thead>
-                    <tr>
-                        <th>Formatter</th>
-                        <th>Description</th>
-                        <th>Input → Output</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><code>currency</code></td>
-                        <td>Currency formatting with $ and commas</td>
-                        <td>$4000 → $4,000.00</td>
-                    </tr>
-                    <tr>
-                        <td><code>percent</code></td>
-                        <td>Percentage with % symbol</td>
-                        <td>25% → 25.00%</td>
-                    </tr>
-                    <tr>
-                        <td><code>number</code></td>
-                        <td>Number with 2 decimals</td>
-                        <td>1234.5 → 1234.50</td>
-                    </tr>
-                    <tr>
-                        <td><code>integer</code></td>
-                        <td>Rounded integer</td>
-                        <td>123.7 → 124</td>
-                    </tr>
-                    <tr>
-                        <td><code>text</code></td>
-                        <td>Plain text</td>
-                        <td>Hello → Hello</td>
-                    </tr>
-                </tbody>
-            </table>
-
-            <h3>Built-in Style Formatters</h3>
-            <table class="api-table">
-                <thead>
-                    <tr>
-                        <th>Style Formatter</th>
-                        <th>Condition</th>
-                        <th>Style Applied</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><code>negative</code></td>
-                        <td>value < 0</td>
-                        <td>color: red</td>
-                    </tr>
-                    <tr>
-                        <td><code>positive</code></td>
-                        <td>value > 0</td>
-                        <td>color: green</td>
-                    </tr>
-                    <tr>
-                        <td><code>zero</code></td>
-                        <td>value === 0</td>
-                        <td>color: gray</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <!-- API Reference -->
-        <div class="doc-section scroll-padding" id="api">
-            <h2>📚 API Reference</h2>
-
-            <h3>Initialization Options</h3>
-            <div class="code-block">
+                <h3>Options</h3>
                 <pre><code class="language-javascript">$('#form').calx({
-    autoCalculate: true,        // Auto-calculate on input change
-    data: {                      // Initial cell data
-        A1: { value: 100, format: 'currency' }
+    autoCalculate: true,    // recalculate as the user types (default)
+    data: {                 // cell values, formulas and formats
+        A1: { value: 100, format: 'currency' },
+        A2: { formula: 'DOUBLE(PRICE)' }
     },
-    variables: {                 // Named variables
-        TAX: 'A1'
+    variables: {            // names for cells
+        PRICE: 'A1'
     },
-    functions: {                 // Custom functions
-        DOUBLE: function(x) { return x * 2; }
+    functions: {            // custom formula functions
+        DOUBLE: function (x) { return x * 2; }
     }
 });</code></pre>
+                <p>
+                    <code>formatters</code> and <code>styleFormatters</code> are also accepted, in the same form as
+                    the functions below. To set up several sheets that refer to each other, select them together,
+                    for example <code>$('#Sales, #Tax').calx()</code>.
+                </p>
 
-            <h3>Methods</h3>
-            <table class="api-table">
-                <thead>
-                    <tr>
-                        <th>Method</th>
-                        <th>Description</th>
-                        <th>Example</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><code>getCellValue(address)</code></td>
-                        <td>Get cell value</td>
-                        <td><code>$('#form').calx('getCellValue', 'A1')</code></td>
-                    </tr>
-                    <tr>
-                        <td><code>setCellValue(address, value)</code></td>
-                        <td>Set cell value</td>
-                        <td><code>$('#form').calx('setCellValue', 'A1', 100)</code></td>
-                    </tr>
-                    <tr>
-                        <td><code>getCell(address)</code></td>
-                        <td>Get cell object</td>
-                        <td><code>$('#form').calx('getCell', 'A1')</code></td>
-                    </tr>
-                    <tr>
-                        <td><code>calculate()</code></td>
-                        <td>Trigger calculation</td>
-                        <td><code>$('#form').calx('calculate')</code></td>
-                    </tr>
-                    <tr>
-                        <td><code>getSheet()</code></td>
-                        <td>Get sheet object</td>
-                        <td><code>$('#form').calx('getSheet')</code></td>
-                    </tr>
-                </tbody>
-            </table>
+                <h3>Methods</h3>
+                <p>Call a method by name, for example <code>$('#form').calx('setCellValue', 'A1', 100)</code>.</p>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>Method</th><th>Description</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><code>getCellValue(address)</code></td><td>Get the value of a cell</td></tr>
+                            <tr><td><code>setCellValue(address, value)</code></td><td>Set a value and recalculate</td></tr>
+                            <tr><td><code>setCellFormula(address, formula)</code></td><td>Set a formula and recalculate</td></tr>
+                            <tr><td><code>getCell(address)</code></td><td>Get the cell object</td></tr>
+                            <tr><td><code>getSheet(name)</code></td><td>Get a sheet, by default the one for this element</td></tr>
+                            <tr><td><code>getWorkbook()</code></td><td>Get the workbook</td></tr>
+                            <tr><td><code>calculate()</code></td><td>Recalculate the workbook</td></tr>
+                            <tr><td><code>build()</code></td><td>Rebuild the dependencies between cells</td></tr>
+                            <tr><td><code>destroy()</code></td><td>Disconnect the selected elements from their workbook</td></tr>
+                        </tbody>
+                    </table>
+                </div>
 
-            <h3>Registering Custom Formatters</h3>
-            <div class="code-block">
-                <pre><code class="language-javascript">$.calx.registerFormatter('phone', {
-    format: function(value) {
-        // Format: (123) 456-7890
-        return '(' + value.slice(0,3) + ') ' +
-               value.slice(3,6) + '-' + value.slice(6);
-    },
-    parse: function(input) {
-        // Remove formatting
-        return input.replace(/[^\d]/g, '');
-    }
-});</code></pre>
-            </div>
-
-            <h3>Registering Custom Functions</h3>
-            <div class="code-block">
-                <pre><code class="language-javascript">$.calx.registerFunction('DISCOUNT', function(price, percent) {
+                <h3>Custom functions</h3>
+                <pre><code class="language-javascript">$.calx.registerFunction('DISCOUNT', function (price, percent) {
     return price * (1 - percent);
 });
 
-// Usage: data-formula="DISCOUNT(A1, 0.15)"</code></pre>
-            </div>
-        </div>
+// data-formula="DISCOUNT(A1, 0.15)"</code></pre>
 
-        <!-- Examples Link -->
-        <div class="doc-section scroll-padding" id="examples-link">
-            <h2>📝 Live Examples</h2>
-            <p>Explore interactive examples to see jQuery Calx in action:</p>
+                <h3>Custom formatters</h3>
+                <p><code>format</code> turns a value into text. <code>parse</code> turns typed text back into a value.</p>
+                <pre><code class="language-javascript">$.calx.registerFormatter('phone', {
+    format: function (value) {
+        var digits = String(value);
+        return '(' + digits.slice(0, 3) + ') ' + digits.slice(3, 6) + '-' + digits.slice(6);
+    },
+    parse: function (input) {
+        return input.replace(/\D/g, '');
+    }
+});
 
-            <div class="quick-links">
-                <a href="../examples/jquery-basic.html" class="quick-link">Basic Calculator</a>
-                <a href="../examples/jquery-formatters.html" class="quick-link">Formatters & Masks</a>
-                <a href="../examples/jquery-datatypes.html" class="quick-link">Data Types</a>
-                <a href="../examples/jquery-dynamic-form.html" class="quick-link">Dynamic Forms</a>
-                <a href="../examples/jquery-multisheet.html" class="quick-link">Multiple Sheets</a>
-                <a href="../examples/jquery-mortgage.html" class="quick-link">Mortgage Calculator</a>
-                <a href="../examples/jquery-advanced.html" class="quick-link">Advanced Features</a>
-            </div>
-        </div>
+// data-type="text" data-format="phone"</code></pre>
 
-<!-- Contributing -->
-        <div class="doc-section scroll-padding" id="contributing">
-            <h2>🤝 Contributing</h2>
-            <p>
-                jQuery Calx is open source! Contributions, bug reports, and feature requests are welcome on
-                <a href="https://github.com/xsanisty/calx.js" target="_blank">GitHub</a>.
-            </p>
-            <p>
-                <strong>Legacy Documentation:</strong> Looking for jQuery Calx 2.x documentation?
-                Visit <a href="https://www.xsanisty.com/project/calx2/" target="_blank">www.xsanisty.com/project/calx2/</a>
-            </p>
-        </div>
-        </div><!-- End content -->
-    </div><!-- End docs-container -->
+                <h3>Custom style formatters</h3>
+                <p>Return the CSS to apply. Return an empty value to clear a style set earlier.</p>
+                <pre><code class="language-javascript">$.calx.registerStyleFormatter('overBudget', function (value) {
+    return { color: value &gt; 1000 ? 'red' : '' };
+});
 
-    <div class="footer">
-        <p>© 2015-2026 <a href="https://www.xsanisty.com" target="_blank">Xsanisty</a> |
-           <a href="https://github.com/xsanisty/calx.js" target="_blank">GitHub</a> |
-           <a href="https://github.com/xsanisty/calx.js/issues" target="_blank">Report Issues</a>
-        </p>
+// data-style-if="overBudget"</code></pre>
+            </section>
+
+            <section id="core-api">
+                <h2>Core API</h2>
+                <p>The engine works without jQuery or a page:</p>
+                <pre><code class="language-javascript">import { Calx } from '@xsanisty/calxjs';
+
+const workbook = Calx.createWorkbook();
+const sheet = workbook.createSheet('Sales');
+
+sheet.createCell('A1', { value: 100 });
+sheet.createCell('A2', { formula: '=A1*2' });
+
+workbook.build();
+workbook.calculate();
+
+sheet.getCell('A2').value; // 200</code></pre>
+
+                <h3>Save and load</h3>
+                <pre><code class="language-javascript">const json = JSON.stringify(workbook.exportJSON());
+
+const copy = Calx.createWorkbookFromData(JSON.parse(json));
+copy.build();
+copy.calculate();</code></pre>
+
+                <h3>Move and copy</h3>
+                <pre><code class="language-javascript">sheet.moveRange('A1:A2', 'C3'); // to C3:C4, formulas that refer to it follow
+sheet.copyRange('C3:C4', 'E5'); // to E5:E6, copied formulas are adjusted
+workbook.calculate();</code></pre>
+            </section>
+
+            <section id="migration">
+                <h2>Migrating from 2.x</h2>
+                <p>
+                    <code>data-cell</code>, <code>data-formula</code> and <code>$('#form').calx()</code> work as
+                    before. Check your code for the following changes.
+                </p>
+
+                <h3>Formats</h3>
+                <p>
+                    <code>data-format</code> takes the name of a formatter. Numeral patterns such as
+                    <code>0,0[.]00</code> are no longer supported. Use a built-in formatter or register your own.
+                </p>
+
+                <h3>Plugin methods</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>2.x</th><th>3.0</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><code>setValue</code></td><td><code>setCellValue</code></td></tr>
+                            <tr><td><code>registerFunction</code></td><td><code>$.calx.registerFunction</code></td></tr>
+                            <tr><td><code>registerVariable</code></td><td>The <code>variables</code> option, or <code>data-var</code></td></tr>
+                            <tr><td><code>update</code>, <code>refresh</code></td><td>Call <code>calx()</code> again to read the form again</td></tr>
+                            <tr><td><code>evaluate</code></td><td><code>getSheet().eval(formula)</code></td></tr>
+                            <tr><td><code>reset</code>, <code>getFormula</code>, <code>getUtility</code></td><td>Removed</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>
+                    The 2.x documentation is still available at
+                    <a href="https://www.xsanisty.com/project/calx2/">xsanisty.com/project/calx2</a>.
+                </p>
+            </section>
+
+            <section id="examples-link">
+                <h2>Examples</h2>
+                <ul>
+                    <li><a href="../examples/jquery-basic.html">Basic calculator</a></li>
+                    <li><a href="../examples/jquery-formatters.html">Formatters and input masks</a></li>
+                    <li><a href="../examples/jquery-datatypes.html">Data types</a></li>
+                    <li><a href="../examples/jquery-dynamic-form.html">Dynamic forms</a></li>
+                    <li><a href="../examples/jquery-multisheet.html">Multiple sheets</a></li>
+                    <li><a href="../examples/jquery-mortgage.html">Mortgage calculator</a></li>
+                    <li><a href="../examples/jquery-advanced.html">Custom functions and variables</a></li>
+                </ul>
+            </section>
+
+            <section id="contributing">
+                <h2>Contributing</h2>
+                <p>
+                    Report bugs and suggest features in the
+                    <a href="https://github.com/xsanisty/calx.js/issues">issue tracker</a>. Pull requests are welcome
+                    on <a href="https://github.com/xsanisty/calx.js">GitHub</a>.
+                </p>
+            </section>
+        </main>
     </div>
 
+    <footer>
+        <p>&copy; 2015-2026 <a href="https://www.xsanisty.com">Xsanisty</a>. Released under the MIT License.</p>
+    </footer>
+
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
     <script>
-        // Highlight active section in sidebar
-        const navLinks = document.querySelectorAll('.sidebar .nav-link');
-        const sections = document.querySelectorAll('.doc-section');
+        (function () {
+            var root = document.documentElement;
+            var toggle = document.getElementById('theme-toggle');
 
-        function updateActiveLink() {
-            let current = '';
-            sections.forEach(section => {
-                const sectionTop = section.offsetTop;
-                const sectionHeight = section.clientHeight;
-                if (window.pageYOffset >= sectionTop - 100) {
-                    current = section.getAttribute('id');
-                }
+            function setTheme(theme) {
+                root.dataset.theme = theme;
+                toggle.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
+            }
+
+            setTheme(root.dataset.theme);
+
+            toggle.addEventListener('click', function () {
+                var theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+                setTheme(theme);
+                try { localStorage.setItem('calx-theme', theme); } catch (e) { /* storage is blocked */ }
             });
 
-            navLinks.forEach(link => {
-                link.classList.remove('active');
-                if (link.getAttribute('href') === '#' + current) {
-                    link.classList.add('active');
-                }
+            // Follow the system until the reader picks a theme
+            matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function (event) {
+                var saved = null;
+                try { saved = localStorage.getItem('calx-theme'); } catch (e) { /* storage is blocked */ }
+                if (!saved) setTheme(event.matches ? 'dark' : 'light');
             });
-        }
 
-        window.addEventListener('scroll', updateActiveLink);
-        window.addEventListener('load', updateActiveLink);
+            // Mark the section being read in the table of contents
+            var links = Array.from(document.querySelectorAll('.toc a'));
+            var sections = links.map(function (link) {
+                return document.querySelector(link.getAttribute('href'));
+            });
+
+            function markCurrent() {
+                var current = 0;
+                sections.forEach(function (section, index) {
+                    if (section.getBoundingClientRect().top <= 120) current = index;
+                });
+                if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 2) {
+                    current = sections.length - 1;
+                }
+                links.forEach(function (link, index) {
+                    if (index === current) link.setAttribute('aria-current', 'true');
+                    else link.removeAttribute('aria-current');
+                });
+            }
+
+            window.addEventListener('scroll', markCurrent, { passive: true });
+            markCurrent();
+        })();
     </script>
+</body>
+</html>

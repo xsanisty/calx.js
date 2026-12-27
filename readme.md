@@ -1,313 +1,159 @@
-# jQuery Calx 3.0
+# Calx.js
 
-<div align="center">
+Calx.js adds spreadsheet formulas to HTML forms. Give an element a cell address or a formula, and its value is recalculated whenever a cell it depends on changes.
 
-![Version](https://img.shields.io/badge/version-3.0.0-blue.svg)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.6-blue.svg)
-![License](https://img.shields.io/badge/license-MIT-green.svg)
-![Tests](https://img.shields.io/badge/tests-209%2F223-yellow.svg)
+Version 3 is a TypeScript rewrite of jQuery Calx. Use it as a jQuery plugin, or use the calculation engine on its own without jQuery.
 
-**Modern spreadsheet-like calculation engine for the web**
+[Documentation](https://calx.xsanisty.com/) | [Examples](examples/index.html) | [2.x documentation](https://www.xsanisty.com/project/calx2/)
 
-Transform your HTML forms into powerful spreadsheet calculators with real-time formula evaluation, cell dependencies, and Excel-compatible functions.
+## Features
 
-[Documentation](https://calx.xsanisty.com/) • [Examples](examples/index.html) • [Legacy Docs](https://www.xsanisty.com/project/calx2/)
+- More than 400 spreadsheet functions through [Formula.js](https://formulajs.info/)
+- Array formulas that spill into neighbouring cells
+- Multiple sheets, with references between them
+- Named cells, custom functions and custom formatters
+- Input masks for currency, percent and number fields
+- Styles that depend on a cell's value
+- Import and export as JSON
 
-</div>
+## Installation
 
----
-
-## ✨ Features
-
-- 🔧 **TypeScript Rewrite** - Complete modern rewrite with improved type safety
-- ⚡ **Dynamic Dependencies** - Automatic dependency tracking and calculation
-- 💰 **Input Masking** - Built-in formatters (currency, percent, number, etc.)
-- 🎨 **Conditional Styling** - Apply CSS styles based on cell values
-- 🏷️ **Named Variables** - Use readable names instead of cell addresses
-- 📊 **Multi-Sheet Support** - Work with multiple calculation sheets
-- 🚀 **Auto Addresses** - Formula cells get automatic CALX addresses
-- 📱 **Responsive** - Mobile-friendly with modern UI
-- 🧮 **Excel Functions** - 400+ Excel-compatible functions via FormulaJS
-- 🔄 **Backward Compatible** - Works with jQuery Calx 2.x code
-
-## 🚀 Quick Start
-
-### Installation
-
-#### Via NPM
 ```bash
 npm install @xsanisty/calxjs
 ```
 
-#### Via CDN (Coming Soon)
+For the jQuery plugin, load jQuery first:
+
 ```html
-<!-- jQuery (required for plugin) -->
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-
-<!-- jQuery Calx -->
-<script src="https://cdn.jsdelivr.net/npm/@xsanisty/calxjs@3.0.0/dist/jquery.calx.js"></script>
+<script src="node_modules/@xsanisty/calxjs/dist/jquery.calx.js"></script>
 ```
 
-### Basic Example
+### Thin build
+
+The thin builds leave out Formula.js and are about 40% smaller (210 KB instead of 350 KB for the core). Load Formula.js before them:
 
 ```html
-<form id="calculator">
-    <input type="number" data-cell="A1" value="10">
-    <input type="number" data-cell="A2" value="20">
-    <input type="text" data-formula="A1+A2" readonly>
-</form>
-
-<script>
-    $('#calculator').calx();
-</script>
+<script src="https://cdn.jsdelivr.net/npm/@formulajs/formulajs/lib/browser/formula.min.js"></script>
+<script src="node_modules/@xsanisty/calxjs/dist/calx.thin.js"></script>
 ```
 
-### With Formatters
+See the [thin build guide](docs/THIN_BUILD.md).
+
+## Usage
+
+### jQuery plugin
 
 ```html
 <form id="invoice">
     <input data-cell="A1" data-var="PRICE" value="100" data-format="currency">
     <input data-cell="A2" data-var="QTY" value="5">
-    <input data-cell="A3" data-var="TAX" value="0.08" data-format="percent">
+    <input data-cell="A3" data-var="TAX" value="8%" data-format="percent">
     <input data-formula="PRICE*QTY*(1+TAX)" data-format="currency" readonly>
 </form>
 
 <script>
-    $('#invoice').calx({ autoCalculate: true });
+    $('#invoice').calx();
 </script>
 ```
 
-## 📚 Documentation
-
-- **[Full Documentation](https://calx.xsanisty.com/)** - Complete guide with API reference
-- **[Migration Guide](docs/MIGRATION_GUIDE.md)** - Upgrading from 2.x
-- **[jQuery Plugin Guide](docs/JQUERY_PLUGIN.md)** - jQuery-specific features
-- **[TypeScript Guide](docs/TYPESCRIPT_README.md)** - Using with TypeScript
-- **[Testing Guide](docs/TESTING_GUIDE.md)** - Running tests
-- **[Architecture Comparison](docs/ARCHITECTURE_COMPARISON.md)** - v2 vs v3
-
-## 💡 Examples
-
-Explore interactive examples in the [examples/](examples/) directory:
-
-- **[Basic Calculator](https://calx.xsanisty.com/examples/jquery-basic.html)** - Simple arithmetic
-- **[Formatters & Masks](https://calx.xsanisty.com/examples/jquery-formatters.html)** - Currency, percent, number formatting
-- **[Data Types](https://calx.xsanisty.com/examples/jquery-datatypes.html)** - Working with different data types
-- **[Dynamic Forms](https://calx.xsanisty.com/examples/jquery-dynamic-form.html)** - Adding/removing rows
-- **[Multiple Sheets](https://calx.xsanisty.com/examples/jquery-multisheet.html)** - Cross-sheet references
-- **[Mortgage Calculator](https://calx.xsanisty.com/examples/jquery-mortgage.html)** - Complex financial calculations
-- **[Advanced Features](https://calx.xsanisty.com/examples/jquery-advanced.html)** - Custom functions and formatters
-
-## 📖 Usage
-
-### jQuery Plugin
+Read and change cells from code:
 
 ```javascript
-// Initialize
-$('#form').calx({
-    autoCalculate: true,
-    data: {
-        A1: { value: 100, format: 'currency' }
-    },
-    variables: {
-        TAX: 'A1'
-    },
-    functions: {
-        CUSTOM: function(x) { return x * 2; }
-    }
-});
-
-// Methods
-$('#form').calx('getCellValue', 'A1');
-$('#form').calx('setCellValue', 'A1', 100);
-$('#form').calx('calculate');
+$('#invoice').calx('getCellValue', 'A1');
+$('#invoice').calx('setCellValue', 'A1', 250);
+$('#invoice').calx('setCellFormula', 'B1', 'A1*2');
 ```
 
-### TypeScript API
+### Core API
 
 ```typescript
 import { Calx } from '@xsanisty/calxjs';
 
-const workbook = Calx.createWorkbook();
-const sheet = workbook.createSheet('sheet1');
-
-sheet.mount('#element');
-sheet.setCell('A1', 10);
-sheet.setCell('A2', 20);
-sheet.setCell('A3', '=A1+A2');
-
-sheet.calculate();
-console.log(sheet.getCell('A3').value); // 30
-```
-
-### Export and Reload Workbooks
-
-```typescript
-import { Calx } from '@xsanisty/calxjs';
-
-// Create workbook with data
 const workbook = Calx.createWorkbook();
 const sheet = workbook.createSheet('Sales');
+
 sheet.createCell('A1', { value: 100 });
 sheet.createCell('A2', { formula: '=A1*2' });
 
 workbook.build();
 workbook.calculate();
 
-// Export to JSON
-const data = workbook.exportJSON();
-// or: const data = Calx.exportJSON(workbook);
-
-// Save to storage (localStorage, API, etc.)
-localStorage.setItem('workbook', JSON.stringify(data));
-
-// Later, reload from JSON
-const savedData = JSON.parse(localStorage.getItem('workbook'));
-const newWorkbook = Calx.createWorkbookFromData(savedData);
-
-newWorkbook.build();
-newWorkbook.calculate();
+sheet.getCell('A2').value; // 200
 ```
 
-### Move and Copy Cell Ranges
+Save a workbook and load it again:
 
 ```typescript
-const sheet = workbook.createSheet('Sheet1');
-sheet.createCell('A1', { value: 10 });
-sheet.createCell('A2', { formula: '=A1*2' });
+const json = JSON.stringify(workbook.exportJSON());
 
-// Move range (updates formulas that reference these cells)
-sheet.moveRange('A1:A2', 'C3'); // Moves A1:A2 to C3:C4
-
-// Copy range (formulas within copied cells are translated)
-sheet.copyRange('C3:C4', 'E5'); // Copies C3:C4 to E5:E6
+const copy = Calx.createWorkbookFromData(JSON.parse(json));
+copy.build();
+copy.calculate();
 ```
 
-## 🔧 Development
+Move or copy a range:
 
-### Prerequisites
-- Node.js 16+
-- npm or yarn
-
-### Setup
-```bash
-# Install dependencies
-npm install
-
-# Build both core and jQuery plugin
-npm run build
-
-# Run tests
-npm test
-
-# Run tests in watch mode
-npm test:watch
-
-# Generate coverage report
-npm run test:coverage
+```typescript
+sheet.moveRange('A1:A2', 'C3'); // to C3:C4, formulas that refer to it follow
+sheet.copyRange('C3:C4', 'E5'); // to E5:E6, copied formulas are adjusted
+workbook.calculate();
 ```
 
-### Build Commands
+### Framework components
+
+Component wrappers for Vue, React, Angular, Svelte, Solid and Lit are in [framework/](framework/README.md). For example, in Vue 3:
+
+```html
+<script setup>
+import { Calx, Workbook, Sheet } from '@xsanisty/calxjs-vue';
+</script>
+
+<template>
+  <Calx>
+    <Workbook>
+      <Sheet name="Calculator">
+        <label>Price: <input data-cell="A1" type="number" /></label>
+        <label>Quantity: <input data-cell="A2" type="number" /></label>
+        <p>Total: <span data-cell="A3" data-formula="A1*A2" data-format="currency"></span></p>
+      </Sheet>
+    </Workbook>
+  </Calx>
+</template>
+```
+
+## Guides
+
+- [jQuery plugin](docs/JQUERY_PLUGIN.md)
+- [TypeScript](docs/TYPESCRIPT_README.md)
+- [Array formulas and spilling](docs/ARRAY_SPILLING_SUMMARY.md)
+- [Dates](docs/DATE_HANDLING.md)
+- [Migrating from 2.x](docs/index.html#migration)
+- [Build sizes](docs/BUILD_SIZES.md)
+
+## Development
+
+Requires Node.js 18 or later.
 
 | Command | Description |
 |---------|-------------|
-| `npm run build` | Build both core and jQuery plugin |
-| `npm run build:core` | Build core library only |
-| `npm run build:jquery` | Build jQuery plugin only |
-| `npm run build-parser` | Regenerate formula parser (rarely needed) |
+| `npm install` | Install dependencies |
+| `npm test` | Run all tests |
+| `npm run test:watch` | Run tests when files change |
+| `npm run test:coverage` | Run tests with a coverage report |
+| `npm run test:performance` | Run the performance benchmarks |
+| `npm run build` | Build the core and the jQuery plugin |
+| `npm run build:thin` | Build the thin versions |
+| `npm run build:all` | Build all of the above |
 
-### Project Structure
+The source is in `src/`, tests are in `test/`, and built files go to `dist/`. The 2.x code is kept in `legacy/`.
 
-```
-calx.js/
-├── src/                    # TypeScript source
-│   ├── Calx.ts            # Main entry point
-│   ├── Calx/              # Core classes
-│   │   ├── Cell.ts
-│   │   ├── Sheet.ts
-│   │   ├── Workbook.ts
-│   │   ├── Formula/       # Formula engine
-│   │   ├── Parser/        # Expression parser
-│   │   └── Utility/       # Helper functions
-│   └── jquery.calx.ts     # jQuery plugin
-├── dist/                   # Compiled output
-│   ├── calx.js            # Core library
-│   └── jquery.calx.js     # jQuery plugin
-├── examples/               # Live examples
-├── test/                   # Jest tests
-├── docs/                   # Documentation
-└── legacy/                 # jQuery Calx 2.x
+## Contributing
 
-```
+Report bugs and suggest features in the [issue tracker](https://github.com/xsanisty/calx.js/issues). Pull requests are welcome.
 
-## 🧪 Testing
+## License
 
-Currently **209 out of 223 tests passing** (93.7%).
+MIT
 
-```bash
-# Run all tests
-npm test
-
-# Watch mode
-npm test:watch
-
-# With coverage
-npm run test:coverage
-
-# Performance benchmarks
-npm run test:performance
-```
-
-### Performance Benchmarks
-
-The test suite includes comprehensive performance tests that measure:
-
-- **Formula Parsing** - 1000+ formulas in <2s
-- **Calculation Speed** - 1000 cells in <1s
-- **Dependency Chains** - 100-cell chain in <500ms
-- **Large Datasets** - 10x100 grid (1000 cells) in <3s
-- **SUM Ranges** - 10 SUMs over 1000 cells in <1s
-- **Complex Formulas** - Nested IF, SUMIF, mathematical operations
-- **Multi-Sheet** - Cross-sheet references
-- **Real-World Scenarios** - Invoice calculations, mortgage amortization
-
-Run `npm run test:performance` to see detailed timing metrics for your system.
-
-## 🤝 Contributing
-
-Contributions are welcome! Please read our [Contributing Guide](CONTRIBUTING.md) for details.
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-## 📝 License
-
-MIT License - see [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- Original jQuery Calx 2.x by [@xsanisty](https://github.com/xsanisty)
-- [FormulaJS](https://formulajs.info/) for Excel function implementations
-- [Chevrotain](https://chevrotain.io/) for parser infrastructure
-- All contributors and users of jQuery Calx
-
-## 📞 Support
-
-- **Documentation**: [https://calx.xsanisty.com/](https://calx.xsanisty.com/)
-- **Issues**: [GitHub Issues](https://github.com/xsanisty/calx.js/issues)
-- **Legacy Docs**: [www.xsanisty.com/project/calx2/](https://www.xsanisty.com/project/calx2/)
-
----
-
-<div align="center">
-
-**Made with ❤️ by [Xsanisty](https://www.xsanisty.com)**
-
-⭐ Star us on GitHub — it helps!
-
-[GitHub](https://github.com/xsanisty/calx.js) • [npm](https://www.npmjs.com/package/@xsanisty/calxjs)
-
-</div>
+Calx.js uses [Formula.js](https://formulajs.info/) for its functions and [Chevrotain](https://chevrotain.io/) for parsing.
