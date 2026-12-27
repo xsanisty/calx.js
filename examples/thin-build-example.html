@@ -29,7 +29,7 @@
             <div id="date-example">
                 <label>Start Date: <input type="date" data-cell="F1" data-type="date" value="2024-01-15" /></label>
                 <label>Days to Add: <input data-cell="G1" value="30" /></label>
-                <label>End Date: <span data-cell="H1" data-formula="F1+G1" data-format="date" class="result"></span></label>
+                <label>End Date: <span data-cell="H1" data-formula="F1+G1" data-type="date" data-format="date" class="result"></span></label>
                 <label>Days Between: <span data-cell="I1" data-formula="H1-F1" class="result"></span></label>
             </div>
         </div>
@@ -89,8 +89,8 @@
                     } else {
                         // Create value cell
                         const value = el.tagName === 'INPUT' ? el.value : '';
-                        const cell = sheet.createCell(address, { value });
-                        if (type) cell.type = Calx.DataType[type.toUpperCase()];
+                        // Set the type with the value, so that dates are converted
+                        sheet.createCell(address, type ? { value, type: Calx.DataType[type.toUpperCase()] } : { value });
 
                         // Add input event listener
                         if (el.tagName === 'INPUT') {

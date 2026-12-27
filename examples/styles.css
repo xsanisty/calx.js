@@ -55,6 +55,16 @@ label > input {
     font-weight: 400;
 }
 
+/* Label and input in one element: input on its own line, same gap as .form-group */
+label:has(> input:not([type="checkbox"], [type="radio"])) {
+    margin-bottom: 16px;
+}
+
+label > input:not([type="checkbox"], [type="radio"]) {
+    display: block;
+    margin-top: 4px;
+}
+
 input,
 select,
 textarea {
@@ -147,6 +157,15 @@ input[readonly] {
     margin-bottom: 0;
 }
 
+/* A result inside a line of text or a table cell, not a panel */
+span.result {
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: none;
+}
+
+span.result,
 .output,
 .display-value {
     font-variant-numeric: tabular-nums;
@@ -171,6 +190,10 @@ input.total {
 
 td input {
     max-width: none;
+}
+
+tr:has(input) > :is(td, th) {
+    vertical-align: middle;
 }
 
 td input.plain {

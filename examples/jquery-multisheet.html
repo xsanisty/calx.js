@@ -60,12 +60,12 @@
                     <tr>
                         <th>Tax Rate</th>
                         <td><input data-cell="A1" data-type="number" value="0.08" /></td>
-                        <td><span  data-cell="B1" data-formula="A1*100">8</span> %</td>
+                        <td><span  data-cell="B1" data-formula="A1">8.0%</span></td>
                     </tr>
                     <tr>
                         <th>Discount Rate</th>
                         <td><input data-cell="A2" data-type="number" value="0.10" /></td>
-                        <td><span  data-cell="B2" data-formula="A2*100">10</span> %</td>
+                        <td><span  data-cell="B2" data-formula="A2">10.0%</span></td>
                     </tr>
                 </tbody>
             </table>
@@ -141,8 +141,8 @@
                     A1: { value: 'Sales Data' }
                 },
                 Tax: {
-                    B1: { formula: 'A1*100', format: 'percentage' }, // Tax percentage display
-                    B2: { formula: 'A2*100', format: 'percentage' }  // Discount percentage display
+                    B1: { formula: 'A1', format: 'percentage' }, // Tax percentage display
+                    B2: { formula: 'A2', format: 'percentage' }  // Discount percentage display
                 },
                 Report: {
                     C1: { formula: 'DOUBLE(B5)' } // Hidden cell using custom function
