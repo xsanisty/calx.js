@@ -40,5 +40,7 @@ module.exports = {
     filename: 'index.js',
     path: path.resolve(__dirname, './dist'),
     libraryTarget: 'umd',
+    // Node has no self, a module script in the browser has no this
+    globalObject: "typeof self !== 'undefined' ? self : this",
   },
 };
