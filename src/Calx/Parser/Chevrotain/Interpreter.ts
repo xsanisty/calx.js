@@ -25,6 +25,9 @@ const ELEMENTWISE_FUNCTIONS = new Set([
  */
 const TABLE_FUNCTIONS = new Set(['SORT', 'FILTER', 'UNIQUE', 'VLOOKUP', 'HLOOKUP', 'INDEX']);
 
+/** Functions that need to know the rows and columns of an array */
+const SHAPE_FUNCTIONS = new Set(['TRANSPOSE', 'ROWS', 'COLUMNS']);
+
 export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructorWithDefaults() {
     private context?: SharedContext;
 
@@ -469,6 +472,10 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
             }
         }
 
+        if (SHAPE_FUNCTIONS.has(funcName) && args.length === 1) {
+            return this.applyShapeFunction(funcName, args[0]);
+        }
+
         if (ELEMENTWISE_FUNCTIONS.has(funcName) && this.hasArray(args)) {
             return this.mapElements(args, (...elements) => {
                 const error = elements.find(element => this.isError(element));
@@ -491,6 +498,23 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
             if (Array.isArray(arg)) return arg;
             return array.rows === 1 || array.cols === 1 ? array.toFlatArray() : array.values;
         }));
+    }
+
+    /**
+     * Functions about rows and columns. Formula.js can't tell them, ranges are passed to it as flat arrays
+     */
+    private applyShapeFunction(funcName: string, value: any): any {
+        if (this.isError(value)) return value;
+
+        const array = this.toArrayResult(value) ?? ArrayResult.from2DArray([[value]]);
+
+        if (funcName === 'ROWS') return array.rows;
+        if (funcName === 'COLUMNS') return array.cols;
+        if (array.isSingleValue()) return array.getSingleValue();
+
+        return ArrayResult.from2DArray(
+            Array.from({ length: array.cols }, (_, col) => array.values.map(row => row[col]))
+        );
     }
 
     private invokeFunction(funcName: string, args: any[]): any {
