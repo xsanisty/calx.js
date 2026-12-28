@@ -471,6 +471,12 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
         const funcName = ctx.FunctionName[0].image.toUpperCase();
         const args: any[] = [];
 
+        // These only evaluate the arguments they need
+        if (ctx.expression?.length > 1 && !this.context?.hasCustomFunction(funcName)) {
+            if (funcName === 'CHOOSE') return this.choose(ctx.expression);
+            if (funcName === 'IFNA' && ctx.expression.length === 2) return this.ifNotAvailable(ctx.expression);
+        }
+
         // Collect all arguments
         if (ctx.expression) {
             for (const expr of ctx.expression) {
@@ -515,6 +521,49 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
             if (Array.isArray(arg)) return arg;
             return array.rows === 1 || array.cols === 1 ? array.toFlatArray() : array.values;
         }));
+    }
+
+    /**
+     * CHOOSE(index, value1, [value2], ...), only the chosen value is evaluated
+     */
+    private choose([index, ...choices]: any[]): any {
+        const toPosition = (value: any): number | string | Error => {
+            if (this.isErrorValue(value)) return value;
+
+            const position = typeof value === 'string' && value.trim() === '' ? NaN : Math.trunc(Number(value));
+            return position >= 1 && position <= choices.length ? position : "#VALUE!";
+        };
+
+        const value = this.visit(index);
+        const array = this.toArrayResult(value);
+
+        if (!array || array.isSingleValue()) {
+            const position = toPosition(array ? array.getSingleValue() : value);
+            return typeof position === 'number' ? this.visit(choices[position - 1]) : position;
+        }
+
+        const positions = array.values.map(row => row.map(toPosition));
+        const chosen = new Set(positions.reduce((all, row) => all.concat(row), []));
+        const values = choices.map((choice, i) => chosen.has(i + 1) ? this.visit(choice) : null);
+
+        return this.mapElements([ArrayResult.from2DArray(positions), ...values], (position, ...elements) =>
+            typeof position === 'number' ? elements[position - 1] : position
+        );
+    }
+
+    /**
+     * IFNA(value, value_if_na), the second argument is only evaluated for #N/A
+     */
+    private ifNotAvailable([expression, fallback]: any[]): any {
+        // #N/A is an Error object when it comes from Formula.js
+        const isNotAvailable = (item: any) => (item instanceof Error ? item.message : item) === '#N/A';
+        const value = this.visit(expression);
+        const array = this.toArrayResult(value);
+
+        if (!array) return isNotAvailable(value) ? this.visit(fallback) : value;
+        if (!array.toFlatArray().some(isNotAvailable)) return value;
+
+        return this.mapElements([array, this.visit(fallback)], (a, b) => isNotAvailable(a) ? b : a);
     }
 
     /**
