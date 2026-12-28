@@ -31,6 +31,9 @@ const SHAPE_FUNCTIONS = new Set(['TRANSPOSE', 'ROWS', 'COLUMNS']);
 /** Functions that search their first argument in the second one */
 const SEARCH_FUNCTIONS = new Set(['XLOOKUP', 'XMATCH', 'RANK', 'RANK.EQ', 'RANK.AVG']);
 
+/** Functions that calculate with whole matrices */
+const MATRIX_FUNCTIONS = new Set(['MMULT', 'MDETERM', 'MINVERSE']);
+
 export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructorWithDefaults() {
     private context?: SharedContext;
 
@@ -484,6 +487,10 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
             if (SEARCH_FUNCTIONS.has(funcName) && args.length > 1) {
                 return this.applySearchFunction(funcName, args);
             }
+
+            if (MATRIX_FUNCTIONS.has(funcName)) {
+                return this.applyMatrixFunction(funcName, args);
+            }
         }
 
         if (ELEMENTWISE_FUNCTIONS.has(funcName) && this.hasArray(args)) {
@@ -554,6 +561,26 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
             const result = search(item);
             return result instanceof ArrayResult ? result.values[0][0] : Array.isArray(result) ? result[0][0] : result;
         })));
+    }
+
+    /**
+     * Functions that take matrices, for example MMULT. An error in one of the cells is the result
+     */
+    private applyMatrixFunction(funcName: string, args: any[]): any {
+        const matrices = args.map(arg => this.toArrayResult(arg)?.values ?? [[arg]]);
+
+        for (const matrix of matrices) {
+            for (const row of matrix) {
+                const error = row.find(value => this.isError(value));
+                if (error !== undefined) return error;
+            }
+        }
+
+        const result = this.invokeFunction(funcName, matrices);
+        if (!Array.isArray(result)) return result;
+
+        const array = ArrayResult.from2DArray(result);
+        return array.isSingleValue() ? array.getSingleValue() : array;
     }
 
     private invokeFunction(funcName: string, args: any[]): any {

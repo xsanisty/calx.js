@@ -2,13 +2,17 @@ import * as formulajs from '@formulajs/formulajs';
 import { SharedContext } from '../Parser/SharedContext';
 import { ArrayResult } from '../Cell/ArrayResult';
 import { rank, rankAverage, xlookup, xmatch } from './Lookup';
+import { determinant, inverse, multiply } from './Matrix';
 
-const LOOKUP_FUNCTIONS: Record<string, Function> = {
+const OWN_FUNCTIONS: Record<string, Function> = {
     XLOOKUP: xlookup,
     XMATCH: xmatch,
     RANK: rank,
     'RANK.EQ': rank,
-    'RANK.AVG': rankAverage
+    'RANK.AVG': rankAverage,
+    MMULT: multiply,
+    MDETERM: determinant,
+    MINVERSE: inverse
 };
 
 /**
@@ -64,8 +68,8 @@ export class FormulaJSWrapper {
             return this.uniqueFunction.bind(this);
         }
 
-        if (LOOKUP_FUNCTIONS.hasOwnProperty(upperName)) {
-            return LOOKUP_FUNCTIONS[upperName];
+        if (OWN_FUNCTIONS.hasOwnProperty(upperName)) {
+            return OWN_FUNCTIONS[upperName];
         }
 
         // Date function wrappers to use UTC dates from cells
