@@ -1,4 +1,6 @@
 import { Workbook } from "../Workbook";
+import { Cell } from "../Cell";
+import { SheetElements, rebuildDependencies } from "./SheetElements";
 import { Data } from "./Data";
 import { Sheet } from "../Sheet";
 import { FormatterInterface } from "../Cell/Formatter";
@@ -42,6 +44,7 @@ export class CalxElement {
     private _calxCounter: number = 1;
     private _eventListeners: Array<{ element: HTMLElement | Document, event: string, handler: EventListener }> = [];
     private _sheetElementMap: Map<string, HTMLElement> = new Map();
+    private _sheetElements: Map<HTMLElement, SheetElements> = new Map();
 
     // Global formatter registry
     private static formatterRegistry: Record<string, FormatterInterface> = {
@@ -211,13 +214,7 @@ export class CalxElement {
                 this.mountSheet(rootElement as HTMLElement, 'Sheet1');
             } else {
                 // Mount each sheet
-                sheetElements.forEach((sheetEl, index) => {
-                    const sheetName = sheetEl.getAttribute('data-sheet') ||
-                                     sheetEl.id ||
-                                     `Sheet${index + 1}`;
-                    this._sheetElementMap.set(sheetName, sheetEl);
-                    this.mountSheet(sheetEl, sheetName);
-                });
+                this.mountSheets(sheetElements);
             }
 
             // Build and calculate workbook
@@ -258,9 +255,40 @@ export class CalxElement {
             element.removeEventListener(event, handler);
         });
         this._eventListeners = [];
+        this._sheetElements.clear();
 
         this._mountedElement = undefined;
         this._isMounted = false;
+    }
+
+    /**
+     * Follow changes on the page, for example after rows were added to or removed from a form.
+     *
+     * Cells are added for new elements, and removed with their elements. The workbook and the
+     * other cells are kept, and all references are followed again.
+     */
+    public update(): void {
+        const root = this._mountedElement;
+        if (!root) return;
+
+        // Sheets that were removed from the page
+        this._sheetElements.forEach((elements, element) => {
+            if (!root.contains(element)) {
+                elements.clear();
+                this._sheetElements.delete(element);
+            }
+        });
+
+        this._sheetElements.forEach(elements => elements.update());
+
+        // New sheets, unless the whole element is one sheet
+        if (!this._sheetElements.has(root) || root.hasAttribute('data-sheet')) {
+            this.mountSheets(this.findSheetElements(root));
+        }
+
+        const sheets = Object.values(this._workbook.getSheets());
+        rebuildDependencies(this._workbook, sheets.some(sheet => sheet.autoCalculate));
+        this.updateAllCells();
     }
 
     /**
@@ -302,6 +330,19 @@ export class CalxElement {
     }
 
     /**
+     * Mount the sheets that are not mounted yet
+     */
+    private mountSheets(elements: HTMLElement[]): void {
+        elements.forEach((element, index) => {
+            if (this._sheetElements.has(element)) return;
+
+            const sheetName = element.getAttribute('data-sheet') || element.id || `Sheet${index + 1}`;
+            this._sheetElementMap.set(sheetName, element);
+            this.mountSheet(element, sheetName);
+        });
+    }
+
+    /**
      * Mount a single sheet
      */
     private mountSheet(element: HTMLElement, sheetName: string): void {
@@ -316,8 +357,14 @@ export class CalxElement {
             sheet.autoCalculate = true;
         }
 
-        // Process data attributes
-        this.processDataAttributes(element, sheet);
+        // Read the cells from the page
+        const elements = new SheetElements(element, sheet, {
+            read: (cellElement, cell) => this.readElement(cellElement, cell),
+            format: (cellElement, cell) => this.formatValue(cellElement, cell.value),
+            nextAddress: () => `CALX${this._calxCounter++}`
+        });
+        elements.scan();
+        this._sheetElements.set(element, elements);
 
         // Setup event listeners for this sheet
         this.setupEventListeners(element, sheet);
@@ -327,73 +374,48 @@ export class CalxElement {
     }
 
     /**
-     * Process data attributes on HTML elements
+     * Set up a cell from the attributes and the value of its element
      */
-    private processDataAttributes(element: HTMLElement, sheet: Sheet): void {
-        // First pass: Auto-assign CALX addresses to elements with data-formula but no data-cell
-        const formulaElements = element.querySelectorAll('[data-formula]:not([data-cell])');
-        formulaElements.forEach(el => {
-            const autoAddress = `CALX${this._calxCounter}`;
-            el.setAttribute('data-cell', autoAddress);
-            this._calxCounter++;
-        });
+    private readElement(htmlEl: HTMLElement, cell: Cell): void {
+        // Get cell configuration
+        const formula = htmlEl.getAttribute('data-formula');
+        const format = htmlEl.getAttribute('data-format');
+        const dataType = htmlEl.getAttribute('data-type') || (isDateInput(htmlEl) ? 'date' : null);
 
-        // Second pass: Process all elements with data-cell
-        const cellElements = element.querySelectorAll('[data-cell]');
-        cellElements.forEach(el => {
-            const htmlEl = el as HTMLElement;
-            const cellAddress = htmlEl.getAttribute('data-cell');
-            if (!cellAddress) return;
+        // Get initial value
+        let initialValue: any = null;
+        const tagName = htmlEl.tagName.toLowerCase();
 
-            // Register named variable if data-var is specified
-            const varName = htmlEl.getAttribute('data-var');
-            if (varName) {
-                this._workbook.nameManager.define(varName, cellAddress, sheet.name);
+        if (tagName === 'input' || tagName === 'textarea' || tagName === 'select') {
+            initialValue = (htmlEl as HTMLInputElement).value;
+        } else {
+            initialValue = htmlEl.textContent?.trim();
+        }
+
+        // Parse initial value if formatter is present
+        if (initialValue && !isDateInput(htmlEl) && format && CalxElement.formatterRegistry[format]?.parse) {
+            initialValue = CalxElement.formatterRegistry[format].parse(initialValue);
+        }
+
+        // Set type FIRST if specified
+        if (dataType) {
+            const typeEnum = dataType.toUpperCase() as keyof typeof DataType;
+            if (DataType[typeEnum]) {
+                cell.type = DataType[typeEnum];
             }
+        }
 
-            // Get cell configuration
-            const formula = htmlEl.getAttribute('data-formula');
-            const format = htmlEl.getAttribute('data-format');
-            const dataType = htmlEl.getAttribute('data-type') || (isDateInput(htmlEl) ? 'date' : null);
+        // Set formula or value
+        if (formula) {
+            cell.formula = formula;
+        } else if (initialValue !== null && initialValue !== '') {
+            cell.value = initialValue;
+        }
 
-            // Get initial value
-            let initialValue: any = null;
-            const tagName = htmlEl.tagName.toLowerCase();
-
-            if (tagName === 'input' || tagName === 'textarea' || tagName === 'select') {
-                initialValue = (htmlEl as HTMLInputElement).value;
-            } else {
-                initialValue = htmlEl.textContent?.trim();
-            }
-
-            // Parse initial value if formatter is present
-            if (initialValue && !isDateInput(htmlEl) && format && CalxElement.formatterRegistry[format]?.parse) {
-                initialValue = CalxElement.formatterRegistry[format].parse(initialValue);
-            }
-
-            // Get or create cell
-            const cell = sheet.getCell(cellAddress);
-
-            // Set type FIRST if specified
-            if (dataType) {
-                const typeEnum = dataType.toUpperCase() as keyof typeof DataType;
-                if (DataType[typeEnum]) {
-                    cell.type = DataType[typeEnum];
-                }
-            }
-
-            // Set formula or value
-            if (formula) {
-                cell.formula = formula;
-            } else if (initialValue !== null && initialValue !== '') {
-                cell.value = initialValue;
-            }
-
-            // The formatter is applied in updateAllCells and the VALUE_CHANGED listener
-            if (format) {
-                cell.setFormat(format);
-            }
-        });
+        // The formatter is applied in updateAllCells and the VALUE_CHANGED listener
+        if (format) {
+            cell.setFormat(format);
+        }
     }
 
     /**

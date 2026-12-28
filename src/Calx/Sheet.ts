@@ -245,6 +245,17 @@ export class Sheet {
     }
 
     /**
+     * Remove a cell. Formulas that refer to it see a blank cell
+     */
+    public removeCell(address: string): void {
+        const cell = this.getCellIfExists(address);
+
+        if (cell) {
+            this._cells.remove(cell);
+        }
+    }
+
+    /**
      * Evaluate the given formula.
      */
     public eval(formula : string) : any {
@@ -260,7 +271,7 @@ export class Sheet {
         // Preserve circular reference configuration if dependency tree already exists
         const circularConfig = this._depTree ? this._depTree.getCircularReferenceConfig() : undefined;
 
-        this._depTree = this.workbook.dependencyBuilder.build(this._cells);
+        this._depTree = this.workbook.dependencyBuilder.build(this._cells, this);
 
         // Restore circular reference configuration after rebuilding
         if (circularConfig) {

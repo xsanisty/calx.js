@@ -65,6 +65,8 @@ $('#invoice').calx('setCellValue', 'A1', 250);
 $('#invoice').calx('setCellFormula', 'B1', 'A1*2');
 ```
 
+After adding or removing rows, call `$('#invoice').calx('update')`. Without jQuery, call `workbook.getElement().update()`. Cells are added and removed to match the page, and the rest of the workbook is kept.
+
 ### Core API
 
 ```typescript

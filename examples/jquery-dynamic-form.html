@@ -11,7 +11,7 @@
 <body>
     <main>
         <h1>Dynamic form</h1>
-        <p class="intro">Add and remove rows. The rates are cells on a hidden sheet, used in formulas by name.</p>
+        <p class="intro">Add and remove rows, then call <code>update</code> to follow the change. The rates are cells on a hidden sheet, used in formulas by name.</p>
 
         <!-- Invoice Form -->
         <div id="Invoice" class="form-container">
@@ -137,21 +137,15 @@
 
             $('#invoice-items').append($row);
             rowCounter++;
-
-            // Reinitialize Calx to include new cells
-            reinitializeCalx();
         }
 
         // Remove a product row
         window.removeRow = function(row) {
             $(`tr[data-row="${row}"]`).remove();
-            reinitializeCalx();
-        };
 
-        // Read the page again after rows change. calx() disconnects the previous workbook
-        function reinitializeCalx() {
-            initializeCalx();
-        }
+            // Remove the cells of this row
+            $('#Invoice').calx('update');
+        };
 
         // Add initial rows
         $(document).ready(function() {
@@ -165,6 +159,9 @@
             // Add row button handler
             $('#add-row').click(function() {
                 addProductRow();
+
+                // Add the new cells to the sheet, and follow the references again
+                $('#Invoice').calx('update');
             });
 
             // Log calculations for debugging

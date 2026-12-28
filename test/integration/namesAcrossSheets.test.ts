@@ -39,6 +39,14 @@ describe('data-var across sheets', () => {
         const workbook: any = Calx.createWorkbookFromElement('page');
         expect(workbook.getSheet('One').getCellValue('B1')).toBe(2);
         expect(workbook.getSheet('Two').getCellValue('B1')).toBe(10);
+
+        // Neither depends on the cell of the other sheet
+        workbook.build();
+        ['One', 'Two'].forEach(name => {
+            const cell = workbook.getSheet(name).getCell('B1');
+            expect(cell.getPrecedents()).toEqual({ A1: workbook.getSheet(name).getCell('A1') });
+            expect(cell.remotePrecedents).toEqual({});
+        });
     });
 });
 

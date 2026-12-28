@@ -190,9 +190,18 @@ export class NameManager {
      * Remove the alias, with all of its definitions
      *
      * @param name the alias name
+     * @param sheetName only remove the definition of this sheet
      * @returns true if removed, false if not found
      */
-    public remove(name : string): boolean {
+    public remove(name : string, sheetName?: string): boolean {
+        const others = sheetName ? this.getDefinitions(name).filter(definition => definition.sheetName !== sheetName) : [];
+
+        if (others.length > 0) {
+            const removed = others.length < this.getDefinitions(name).length;
+            this._nameRegistry.set(name, others);
+            return removed;
+        }
+
         return this._nameRegistry.delete(name);
     }
 

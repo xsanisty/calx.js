@@ -339,6 +339,9 @@ $('#form').calx('calculate');
 // Rebuild dependency tree
 $('#form').calx('build');
 
+// Add and remove cells after elements were added or removed
+$('#form').calx('update');
+
 // Get workbook instance
 var workbook = $('#form').calx('getWorkbook');
 

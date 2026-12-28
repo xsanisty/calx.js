@@ -9,6 +9,7 @@ import { Sheet } from './Calx/Sheet';
 import { Cell } from './Calx/Cell';
 import { DataType } from './Calx/Cell/DataType';
 import { CellEvent } from './Calx/Cell/CellEvent';
+import { SheetElements, rebuildDependencies } from './Calx/Workbook/SheetElements';
 import { FormatterInterface } from './Calx/Cell/Formatter';
 import { isDateInput, toDateInputValue } from './Calx/Utility/DateInput';
 
@@ -55,6 +56,12 @@ declare const $: any;
 
     // Functions that stop the sheet of an element from updating it
     const unbinders = new WeakMap<HTMLElement, () => void>();
+
+    // Sheet shown by each element
+    const boundSheets = new WeakMap<HTMLElement, Sheet>();
+
+    // Cells of the elements inside each element
+    const sheetElements = new WeakMap<HTMLElement, SheetElements>();
 
     // Namespace of the DOM event handlers, so they can be removed again
     const EVENT_NAMESPACE = '.calxPlugin';
@@ -192,6 +199,11 @@ declare const $: any;
                 return null;
             }
 
+            if (method === 'update') {
+                updateFromPage(this);
+                return this;
+            }
+
             return handleMethodCall(workbook, element, method, args);
         }
 
@@ -244,7 +256,7 @@ declare const $: any;
         }
 
         // First pass: Create all sheets to avoid race conditions with cross-sheet references
-        const sheetElements: Array<{element: any, sheetName: string, sheetData: SheetData}> = [];
+        const sheetRoots: Array<{element: any, sheetName: string, sheetData: SheetData}> = [];
 
         this.each(function(this: HTMLElement, index: number) {
             const $element = $(this);
@@ -267,7 +279,7 @@ declare const $: any;
             }
 
             // Store for second pass
-            sheetElements.push({
+            sheetRoots.push({
                 element: $element,
                 sheetName: sheetName,
                 sheetData: sheetData
@@ -281,7 +293,7 @@ declare const $: any;
         });
 
         // Second pass: Process all sheet data now that all sheets exist
-        sheetElements.forEach(({element, sheetName, sheetData}) => {
+        sheetRoots.forEach(({element, sheetName, sheetData}) => {
             const sheet = workbook.getSheet(sheetName);
             if (sheet) {
                 processSheetData(workbook, element, sheet, sheetData, opts);
@@ -293,7 +305,7 @@ declare const $: any;
 
         // Mark all cells as dirty to ensure proper calculation on first load
         // This is important for cross-sheet references that may not have been resolved during cell creation
-        sheetElements.forEach(({sheetName}) => {
+        sheetRoots.forEach(({sheetName}) => {
             const sheet = workbook.getSheet(sheetName);
             if (sheet) {
                 const cells = sheet.cells;
@@ -334,28 +346,21 @@ declare const $: any;
     ): void {
         // Process HTML elements with data-cell/data-formula attributes first
         // This will auto-assign CALX addresses to elements with data-formula but no data-cell
-        processDataAttributes($element, sheet);
+        let calxCounter = 1;
+        const elements = new SheetElements($element[0], sheet, {
+            read: readElement,
+            format: (cellElement, cell) => formatCell(cell, cellElement),
+            nextAddress: () => `CALX${calxCounter++}`,
+            configure: cell => applyConfig(cell, sheetData?.[cell.address])
+        });
+        elements.scan();
+        sheetElements.set($element[0], elements);
 
         // Process data configuration from arguments and merge with HTML attributes
         // Data from arguments takes precedence over HTML attributes
         if (sheetData) {
             Object.keys(sheetData).forEach(cellRef => {
-                const config = sheetData[cellRef];
-                const cell = sheet.getCell(cellRef);
-
-                // Merge: data from arguments overrides HTML attributes
-                if (config.value !== undefined) {
-                    cell.value = config.value;
-                }
-                if (config.formula) {
-                    cell.formula = config.formula;
-                }
-                if (config.format) {
-                    cell.setFormat(config.format);
-                }
-                if (config.type) {
-                    cell.type = config.type;
-                }
+                applyConfig(sheet.getCell(cellRef), sheetData[cellRef]);
             });
         }
 
@@ -482,86 +487,107 @@ declare const $: any;
     }
 
     /**
-     * Process data attributes on HTML elements
+     * Apply cell settings from the data option, they override the HTML attributes
      */
-    function processDataAttributes($element: any, sheet: Sheet): void {
-        let calxCounter = 1;
+    function applyConfig(cell: Cell, config?: CellConfig): void {
+        if (!config) return;
 
-        // First pass: Process elements with data-formula but no data-cell (auto-assign addresses)
-        $element.find('[data-formula]:not([data-cell])').each(function(this: HTMLElement) {
-            const $el = $(this);
-            const autoAddress = `CALX${calxCounter}`;
-            $el.attr('data-cell', autoAddress);
-            calxCounter++;
-        });
+        if (config.value !== undefined) {
+            cell.value = config.value;
+        }
+        if (config.formula) {
+            cell.formula = config.formula;
+        }
+        if (config.format) {
+            cell.setFormat(config.format);
+        }
+        if (config.type) {
+            cell.type = config.type;
+        }
+    }
 
-        // Second pass: Process all elements with data-cell (including auto-assigned ones)
-        $element.find('[data-cell]').each(function(this: HTMLElement) {
-            const $cell = $(this);
-            const cellAddress = $cell.attr('data-cell');
+    /**
+     * Add and remove cells after elements were added or removed. The workbook and other cells are kept
+     */
+    function updateFromPage($elements: any): void {
+        const changed = new Set<Workbook>();
 
-            if (!cellAddress) return;
-
-            // Register named variable if data-var is specified
-            const varName = $cell.attr('data-var');
-            if (varName) {
-                const workbook = sheet.workbook;
-                workbook.nameManager.define(varName, cellAddress, sheet.name);
-            }
-
-            // Get cell configuration from attributes
-            const formula = $cell.attr('data-formula');
-            const format = $cell.attr('data-format');
-            const dataType = $cell.attr('data-type') || (isDateInput(this) ? 'date' : undefined);
-
-            // Get initial value from input/element
-            const tagName = $cell.prop('tagName').toLowerCase();
-            let initialValue: any = null;
-
-            if (tagName === 'input' || tagName === 'textarea' || tagName === 'select') {
-                initialValue = $cell.val();
-            } else {
-                initialValue = $cell.text().trim();
-            }
-
-            // Parse initial value if formatter is present (for values like "25%" or "$1000")
-            if (initialValue && !isDateInput(this) && format && formatterRegistry[format] && formatterRegistry[format].parse) {
-                initialValue = formatterRegistry[format].parse(initialValue);
-            }
-
-            // Get or create cell
-            const cell = sheet.getCell(cellAddress);
-
-            // Set type FIRST if specified (before setting value)
-            if (dataType) {
-                switch (dataType.toLowerCase()) {
-                    case 'number':
-                        cell.type = DataType.NUMBER;
-                        break;
-                    case 'text':
-                        cell.type = DataType.TEXT;
-                        break;
-                    case 'boolean':
-                        cell.type = DataType.BOOLEAN;
-                        break;
-                    case 'date':
-                        cell.type = DataType.DATE;
-                        break;
-                }
-            }
-
-            // Set formula if specified
-            if (formula) {
-                cell.formula = formula;
-            } else if (initialValue !== null) {
-                cell.value = initialValue;
-            }
-
-            // Set format if specified
-            if (format) {
-                cell.setFormat(format);
+        $elements.each(function(this: HTMLElement) {
+            const workbook = workbooks.get(this);
+            if (workbook) {
+                sheetElements.get(this)?.update();
+                changed.add(workbook);
             }
         });
+
+        changed.forEach(workbook => {
+            const sheets = Object.values(workbook.getSheets());
+            rebuildDependencies(workbook, sheets.some(sheet => sheet.autoCalculate));
+        });
+
+        $elements.each(function(this: HTMLElement) {
+            const sheet = boundSheets.get(this);
+            if (sheet) {
+                updateAllCells(sheet, $(this));
+            }
+        });
+    }
+
+    /**
+     * Set up a cell from the attributes and the value of its element
+     */
+    function readElement(element: HTMLElement, cell: Cell): void {
+        const $cell = $(element);
+
+        // Get cell configuration from attributes
+        const formula = $cell.attr('data-formula');
+        const format = $cell.attr('data-format');
+        const dataType = $cell.attr('data-type') || (isDateInput(element) ? 'date' : undefined);
+
+        // Get initial value from input/element
+        const tagName = $cell.prop('tagName').toLowerCase();
+        let initialValue: any = null;
+
+        if (tagName === 'input' || tagName === 'textarea' || tagName === 'select') {
+            initialValue = $cell.val();
+        } else {
+            initialValue = $cell.text().trim();
+        }
+
+        // Parse initial value if formatter is present (for values like "25%" or "$1000")
+        if (initialValue && !isDateInput(element) && format && formatterRegistry[format] && formatterRegistry[format].parse) {
+            initialValue = formatterRegistry[format].parse(initialValue);
+        }
+
+        // Set type FIRST if specified (before setting value)
+        if (dataType) {
+            switch (dataType.toLowerCase()) {
+                case 'number':
+                    cell.type = DataType.NUMBER;
+                    break;
+                case 'text':
+                    cell.type = DataType.TEXT;
+                    break;
+                case 'boolean':
+                    cell.type = DataType.BOOLEAN;
+                    break;
+                case 'date':
+                    cell.type = DataType.DATE;
+                    break;
+            }
+        }
+
+        // Set formula if specified
+        if (formula) {
+            cell.formula = formula;
+        } else if (initialValue !== null) {
+            cell.value = initialValue;
+        }
+
+        // Set format if specified
+        if (format) {
+            cell.setFormat(format);
+        }
     }
 
     /**
@@ -602,6 +628,26 @@ declare const $: any;
     }
 
     /**
+     * Get the text an element shows for a cell: data-format attribute > cell format > raw value
+     */
+    function formatCell(cell: Cell, element: HTMLElement): string {
+        const value = cell.value;
+
+        if (isDateInput(element)) {
+            return toDateInputValue(value);
+        }
+
+        const formatter = formatterRegistry[element.getAttribute('data-format') || '']
+            || formatterRegistry[cell.getFormat() || ''];
+
+        if (formatter) {
+            return formatter.format(value);
+        }
+
+        return value != null ? String(value) : '';
+    }
+
+    /**
      * Show the current value of a cell in its element
      */
     function renderCell(cell: Cell, element: HTMLElement): void {
@@ -612,22 +658,7 @@ declare const $: any;
 
         const $cell = $(element);
         const value = cell.value;
-
-        // Apply formatter: data-format attribute > cell format > raw value
-        const dataFormat = $cell.attr('data-format');
-        const cellFormat = cell.getFormat();
-        let formattedValue: string;
-
-        if (isDateInput(element)) {
-            formattedValue = toDateInputValue(value);
-        } else if (dataFormat && formatterRegistry[dataFormat]) {
-            formattedValue = formatterRegistry[dataFormat].format(value);
-        } else if (cellFormat && formatterRegistry[cellFormat]) {
-            formattedValue = formatterRegistry[cellFormat].format(value);
-        } else {
-            // Render as-is fallback
-            formattedValue = value != null ? String(value) : '';
-        }
+        const formattedValue = formatCell(cell, element);
 
         if ($cell.is('input, select, textarea')) {
             // Only update if value has changed to avoid cursor jumping
@@ -660,6 +691,7 @@ declare const $: any;
         const events = [CellEvent.VALUE_CHANGED, CellEvent.CALCULATED];
         events.forEach(event => sheet.dispatcher.listen(event, update));
 
+        boundSheets.set(element, sheet);
         unbinders.set(element, () => {
             events.forEach(event => sheet.dispatcher.removeListener(event, update));
         });
@@ -672,6 +704,8 @@ declare const $: any;
         unbinders.get(element)?.();
         unbinders.delete(element);
         workbooks.delete(element);
+        boundSheets.delete(element);
+        sheetElements.delete(element);
         $(element).off(EVENT_NAMESPACE);
     }
 
