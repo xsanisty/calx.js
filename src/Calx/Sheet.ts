@@ -375,6 +375,13 @@ export class Sheet {
     }
 
     /**
+     * Get all variables of this sheet
+     */
+    public getVariables(): Record<string, any> {
+        return { ...this._variables };
+    }
+
+    /**
      * Set variable value
      */
     public setVariable(name: string, value: any): void {

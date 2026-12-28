@@ -406,8 +406,23 @@ export class Workbook {
      * Load configuration to workbook
      */
     public loadData(data : Data) {
+        // Names first, formulas may use them
+        for (const name in data.variables) {
+            const variable = data.variables[name];
+
+            if (typeof variable === 'string') {
+                this._nameManager.define(name, variable);
+            } else {
+                this._nameManager.define(name, variable.reference, variable.sheetName, variable.comment);
+            }
+        }
+
         for (const sheetName in data.sheets) {
             const sheet = this.createSheet(sheetName, data.sheets[sheetName]?.element);
+
+            for (const name in data.sheets[sheetName].variables) {
+                sheet.setVariable(name, data.sheets[sheetName].variables![name]);
+            }
 
             for (const cellKey in data.sheets[sheetName].cells) {
                 const cellData = data.sheets[sheetName].cells[cellKey];
@@ -422,8 +437,13 @@ export class Workbook {
      */
     public exportJSON(): Data {
         const data: Data = {
+            variables: {},
             sheets: {}
         };
+
+        for (const { name, reference, sheetName, comment } of this._nameManager.getAll()) {
+            data.variables![name] = sheetName || comment ? { reference, sheetName, comment } : reference;
+        }
 
         for (const sheetName in this._sheets) {
             const sheet = this._sheets[sheetName];
@@ -432,7 +452,7 @@ export class Workbook {
             data.sheets[sheetName] = {
                 element: sheet.element,
                 cells: {},
-                variables: {}
+                variables: sheet.getVariables()
             };
 
             // Export each cell's data
