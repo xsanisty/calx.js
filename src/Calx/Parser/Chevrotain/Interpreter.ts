@@ -28,6 +28,9 @@ const TABLE_FUNCTIONS = new Set(['SORT', 'FILTER', 'UNIQUE', 'VLOOKUP', 'HLOOKUP
 /** Functions that need to know the rows and columns of an array */
 const SHAPE_FUNCTIONS = new Set(['TRANSPOSE', 'ROWS', 'COLUMNS']);
 
+/** Functions that search their first argument in the second one */
+const SEARCH_FUNCTIONS = new Set(['XLOOKUP', 'XMATCH', 'RANK', 'RANK.EQ', 'RANK.AVG']);
+
 export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructorWithDefaults() {
     private context?: SharedContext;
 
@@ -472,8 +475,15 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
             }
         }
 
-        if (SHAPE_FUNCTIONS.has(funcName) && args.length === 1) {
-            return this.applyShapeFunction(funcName, args[0]);
+        // Custom functions with the same name are called as usual
+        if (!this.context?.hasCustomFunction(funcName)) {
+            if (SHAPE_FUNCTIONS.has(funcName) && args.length === 1) {
+                return this.applyShapeFunction(funcName, args[0]);
+            }
+
+            if (SEARCH_FUNCTIONS.has(funcName) && args.length > 1) {
+                return this.applySearchFunction(funcName, args);
+            }
         }
 
         if (ELEMENTWISE_FUNCTIONS.has(funcName) && this.hasArray(args)) {
@@ -515,6 +525,35 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
         return ArrayResult.from2DArray(
             Array.from({ length: array.cols }, (_, col) => array.values.map(row => row[col]))
         );
+    }
+
+    /**
+     * Functions that search their first argument in the second one, for example XLOOKUP
+     */
+    private applySearchFunction(funcName: string, [value, ...rest]: any[]): any {
+        // The arrays to search in and to return from keep their rows and columns
+        const tables = funcName === 'XLOOKUP' ? 2 : 1;
+        const error = rest.slice(0, tables).find(arg => this.isError(arg));
+        if (error !== undefined) return error;
+
+        const args = rest.map((arg, index) => {
+            const array = this.toArrayResult(arg);
+            return index < tables ? (array ? array.values : [[arg]]) : (array ? array.values[0][0] : arg);
+        });
+
+        const search = (item: any) => this.isError(item) ? item : this.invokeFunction(funcName, [item, ...args]);
+        const values = this.toArrayResult(value);
+
+        if (!values || values.isSingleValue()) {
+            const result = search(values ? values.getSingleValue() : value);
+            return Array.isArray(result) ? ArrayResult.from2DArray(result) : result;
+        }
+
+        // Search each value, there is only place for one result
+        return ArrayResult.from2DArray(values.values.map(row => row.map(item => {
+            const result = search(item);
+            return result instanceof ArrayResult ? result.values[0][0] : Array.isArray(result) ? result[0][0] : result;
+        })));
     }
 
     private invokeFunction(funcName: string, args: any[]): any {

@@ -103,6 +103,11 @@ export class SharedContext implements SharedContextInterface {
         return undefined;
     }
 
+    /** Check if a function was registered with Calx.setFormula */
+    hasCustomFunction(name: string): boolean {
+        return !!this._formulaJSWrapper?.getCustomFunction(name);
+    }
+
     getVariable(name: string, sheetName?: string): any {
         const sheet = sheetName ? this.sheets[sheetName] : this.activeSheet;
         if (sheet) {

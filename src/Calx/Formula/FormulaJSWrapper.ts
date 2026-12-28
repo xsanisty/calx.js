@@ -1,6 +1,15 @@
 import * as formulajs from '@formulajs/formulajs';
 import { SharedContext } from '../Parser/SharedContext';
 import { ArrayResult } from '../Cell/ArrayResult';
+import { rank, rankAverage, xlookup, xmatch } from './Lookup';
+
+const LOOKUP_FUNCTIONS: Record<string, Function> = {
+    XLOOKUP: xlookup,
+    XMATCH: xmatch,
+    RANK: rank,
+    'RANK.EQ': rank,
+    'RANK.AVG': rankAverage
+};
 
 /**
  * FormulaJS Wrapper for Calx Environment
@@ -16,20 +25,29 @@ export class FormulaJSWrapper {
     }
 
     /**
+     * Get a function registered via Calx.setFormula
+     */
+    getCustomFunction(name: string): Function | undefined {
+        // Access via require to avoid circular dependency
+        try {
+            const { Calx } = require('../../Calx');
+            return Calx.formulae?.[name.toUpperCase()] || undefined;
+        } catch (e) {
+            // Calx is not available yet
+            return undefined;
+        }
+    }
+
+    /**
      * Get a FormulaJS function by name
      */
     getFunction(name: string): Function | undefined {
         const upperName = name.toUpperCase();
 
-        // Check for custom user functions first (registered via Calx.setFormula)
-        // Access via require to avoid circular dependency
-        try {
-            const { Calx } = require('../../Calx');
-            if (Calx.formulae && Calx.formulae[upperName]) {
-                return Calx.formulae[upperName];
-            }
-        } catch (e) {
-            // Ignore if Calx is not available yet
+        // Check for custom user functions first
+        const customFunction = this.getCustomFunction(upperName);
+        if (customFunction) {
+            return customFunction;
         }
 
         // Check for custom implementations
@@ -44,6 +62,10 @@ export class FormulaJSWrapper {
         }
         if (upperName === 'UNIQUE') {
             return this.uniqueFunction.bind(this);
+        }
+
+        if (LOOKUP_FUNCTIONS.hasOwnProperty(upperName)) {
+            return LOOKUP_FUNCTIONS[upperName];
         }
 
         // Date function wrappers to use UTC dates from cells
@@ -63,8 +85,8 @@ export class FormulaJSWrapper {
             return this.dateValueFunction.bind(this);
         }
 
-        // Check if function exists in formulajs
-        let fn = (formulajs as any)[upperName];
+        // Check if function exists in formulajs, STDEV.P is the P in the STDEV object
+        let fn = upperName.split('.').reduce((found, part) => found?.[part], formulajs as any);
 
         // Some functions like STDEV are objects with sub-functions (STDEV.S, STDEV.P)
         // For backward compatibility, use STDEV.S as default

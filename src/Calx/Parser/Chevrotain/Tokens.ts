@@ -59,7 +59,7 @@ const Concat = createToken({
 const FunctionName = createToken({
     name: "FunctionName",
     // Names like LOG10 look like a cell, the bracket tells them apart. Other tokens exist for the excluded names
-    pattern: /(?!(?:IF|IFERROR|IFS|SWITCH|TRUE|FALSE|NULL)\()[A-Z_][A-Z0-9_]*(?=\()/i
+    pattern: /(?!(?:IF|IFERROR|IFS|SWITCH|TRUE|FALSE|NULL)\()[A-Z_][A-Z0-9_.]*(?=\()/i
 });
 
 const WhiteSpace = createToken({ name: "WhiteSpace", pattern: /\s+/, group: Lexer.SKIPPED });
