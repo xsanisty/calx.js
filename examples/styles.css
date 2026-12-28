@@ -174,6 +174,7 @@ input[readonly] {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     gap: 16px 40px;
+    align-items: start;
 }
 
 .result {
@@ -254,6 +255,14 @@ input.total {
 
 td input {
     max-width: none;
+}
+
+td select {
+    min-width: 150px;
+}
+
+table + .btn {
+    margin-top: 16px;
 }
 
 tr:has(input) > :is(td, th) {

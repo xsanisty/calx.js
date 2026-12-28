@@ -13,7 +13,7 @@
             ['jquery-dynamic-form.html', 'Dynamic form'],
             ['jquery-multisheet.html', 'Multiple sheets'],
             ['jquery-mortgage.html', 'Mortgage calculator'],
-            ['jquery-advanced.html', 'Formulas in JavaScript'],
+            ['jquery-advanced.html', 'Quote builder'],
             ['jquery-thin-build-example.html', 'Thin build']
         ],
         'Without jQuery': [

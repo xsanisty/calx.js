@@ -445,7 +445,7 @@ $('#form1, #form2').calx({
 See the `examples/` directory for complete working examples:
 
 - `jquery-basic.html`: Basic calculator
-- `jquery-advanced.html`: Advanced features with hidden cells
+- `jquery-advanced.html`: Quote builder with four sheets, lookups, named ranges and a custom function
 - `jquery-multisheet.html`: Multiple sheets with cross-references
 - `jquery-datatypes.html`: Data type specifications
 

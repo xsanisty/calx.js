@@ -3,66 +3,212 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Formulas in JavaScript - Calx.js examples</title>
+    <title>Quote builder - Calx.js examples</title>
     <link rel="stylesheet" href="../docs/docs.css">
     <link rel="stylesheet" href="../examples/styles.css">
     <script src="../examples/navigation.js"></script>
 </head>
 <body>
     <main>
-        <h1>Formulas in JavaScript</h1>
-        <p class="intro">The formulas are set with the <code>data</code> option instead of HTML attributes. The discount rate is in <code>A3</code>, a cell that has no element on the page.</p>
+        <h1>Quote builder</h1>
+        <p class="intro">Four sheets that work together. Change a line, a price in the catalog or a discount tier, and the whole quote follows.</p>
 
-        <form id="calx_form">
-            <!-- Input cells -->
-            <div class="form-group">
-                <label>Item 1 Price:</label>
-                <input type="number" data-cell="B1" value="100" placeholder="Enter price">
+        <!-- Quote: the lines are added by JavaScript -->
+        <div id="Quote" class="sheet">
+            <h2>Quote</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Category</th>
+                        <th>Price</th>
+                        <th>Quantity</th>
+                        <th>Discount (%)</th>
+                        <th>Total</th>
+                        <th>Profit</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="lines"></tbody>
+            </table>
+            <button type="button" class="btn" id="add-line">Add line</button>
+        </div>
+
+        <!-- Summary: the formulas are in the data option, see the JavaScript tab -->
+        <div id="Summary" class="sheet">
+            <h2>Summary</h2>
+            <div class="container">
+                <table>
+                    <tr>
+                        <th>Subtotal</th>
+                        <td data-cell="B1" data-format="currency"></td>
+                    </tr>
+                    <tr>
+                        <th>Volume discount</th>
+                        <td data-cell="B2" data-format="currency"></td>
+                    </tr>
+                    <tr>
+                        <th>Net</th>
+                        <td data-cell="B3" data-format="currency"></td>
+                    </tr>
+                    <tr>
+                        <th>Tax</th>
+                        <td data-cell="B4" data-format="currency"></td>
+                    </tr>
+                    <tr class="total-row">
+                        <th>Total</th>
+                        <td data-cell="B5" data-format="currency"></td>
+                    </tr>
+                    <tr>
+                        <th>Monthly payment</th>
+                        <td data-cell="B6" data-format="currency"></td>
+                    </tr>
+                </table>
+                <table>
+                    <tr>
+                        <th>Profit</th>
+                        <td data-cell="B7" data-format="currency"></td>
+                    </tr>
+                    <tr>
+                        <th>Margin</th>
+                        <td data-cell="B8" data-format="percent"></td>
+                    </tr>
+                    <tr>
+                        <th>Target</th>
+                        <td data-cell="B9" data-style-if="target"></td>
+                    </tr>
+                    <tr>
+                        <th>Discount still possible</th>
+                        <td data-cell="B10" data-format="percent"></td>
+                    </tr>
+                    <tr>
+                        <th>Largest line</th>
+                        <td data-cell="B11"></td>
+                    </tr>
+                </table>
             </div>
 
-            <div class="form-group">
-                <label>Item 1 Quantity:</label>
-                <input type="number" data-cell="B2" value="2" placeholder="Enter quantity">
+            <h3>Sales by category</h3>
+            <table>
+                <thead>
+                    <tr><th>Category</th><th>Total</th><th>Share</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td data-cell="A15" data-type="text"></td>
+                        <td data-cell="B15" data-format="currency"></td>
+                        <td data-cell="C15" data-format="percent" data-style-if="bar"></td>
+                    </tr>
+                    <tr>
+                        <td data-cell="A16" data-type="text"></td>
+                        <td data-cell="B16" data-format="currency"></td>
+                        <td data-cell="C16" data-format="percent" data-style-if="bar"></td>
+                    </tr>
+                    <tr>
+                        <td data-cell="A17" data-type="text"></td>
+                        <td data-cell="B17" data-format="currency"></td>
+                        <td data-cell="C17" data-format="percent" data-style-if="bar"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Catalog -->
+        <div id="Catalog" class="sheet">
+            <h2>Catalog</h2>
+            <table>
+                <thead>
+                    <tr><th>Product</th><th>Category</th><th>Cost</th><th>Price</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td data-cell="A2" data-type="text">Standing desk</td>
+                        <td data-cell="B2" data-type="text">Furniture</td>
+                        <td><input type="number" data-cell="C2" value="310" min="0"></td>
+                        <td><input type="number" data-cell="D2" value="540" min="0"></td>
+                    </tr>
+                    <tr>
+                        <td data-cell="A3" data-type="text">Office chair</td>
+                        <td data-cell="B3" data-type="text">Furniture</td>
+                        <td><input type="number" data-cell="C3" value="95" min="0"></td>
+                        <td><input type="number" data-cell="D3" value="180" min="0"></td>
+                    </tr>
+                    <tr>
+                        <td data-cell="A4" data-type="text">Laptop</td>
+                        <td data-cell="B4" data-type="text">Hardware</td>
+                        <td><input type="number" data-cell="C4" value="880" min="0"></td>
+                        <td><input type="number" data-cell="D4" value="1190" min="0"></td>
+                    </tr>
+                    <tr>
+                        <td data-cell="A5" data-type="text">Monitor</td>
+                        <td data-cell="B5" data-type="text">Hardware</td>
+                        <td><input type="number" data-cell="C5" value="160" min="0"></td>
+                        <td><input type="number" data-cell="D5" value="249" min="0"></td>
+                    </tr>
+                    <tr>
+                        <td data-cell="A6" data-type="text">Installation</td>
+                        <td data-cell="B6" data-type="text">Services</td>
+                        <td><input type="number" data-cell="C6" value="40" min="0"></td>
+                        <td><input type="number" data-cell="D6" value="95" min="0"></td>
+                    </tr>
+                    <tr>
+                        <td data-cell="A7" data-type="text">Support plan</td>
+                        <td data-cell="B7" data-type="text">Services</td>
+                        <td><input type="number" data-cell="C7" value="120" min="0"></td>
+                        <td><input type="number" data-cell="D7" value="300" min="0"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Settings: data-var names a cell, so formulas in other sheets can use it -->
+        <div id="Settings" class="sheet">
+            <h2>Settings</h2>
+            <div class="container">
+                <div class="form-group">
+                    <label>Tax (%)</label>
+                    <input type="number" data-cell="D1" data-var="TaxRate" value="10">
+                </div>
+                <div class="form-group">
+                    <label>Target margin (%)</label>
+                    <input type="number" data-cell="D2" data-var="TargetMargin" value="25">
+                </div>
+                <div class="form-group">
+                    <label>Yearly interest (%)</label>
+                    <input type="number" data-cell="D3" data-var="Interest" value="6">
+                </div>
+                <div class="form-group">
+                    <label>Months to pay</label>
+                    <input type="number" data-cell="D4" data-var="Months" value="12" min="1">
+                </div>
             </div>
 
-            <div class="form-group">
-                <label>Item 2 Price:</label>
-                <input type="number" data-cell="C1" value="200" placeholder="Enter price">
-            </div>
-
-            <div class="form-group">
-                <label>Item 2 Quantity:</label>
-                <input type="number" data-cell="C2" value="1" placeholder="Enter quantity">
-            </div>
-
-            <!-- Result cells -->
-            <div class="result">
-                <div class="form-group">
-                    <label>Item 1 Total:</label>
-                    <input type="text" data-cell="D1" readonly>
-                </div>
-
-                <div class="form-group">
-                    <label>Item 2 Total:</label>
-                    <input type="text" data-cell="D2" readonly>
-                </div>
-
-                <div class="form-group">
-                    <label>Subtotal:</label>
-                    <input type="text" data-cell="D3" readonly>
-                </div>
-
-                <div class="form-group">
-                    <label>Discount (10%):</label>
-                    <input type="text" data-cell="D4" readonly>
-                </div>
-
-                <div class="form-group">
-                    <label><strong>Grand Total:</strong></label>
-                    <input type="text" data-cell="D5" readonly>
-                </div>
-            </div>
-        </form>
+            <h3>Volume discount</h3>
+            <p>Each rate applies to the part of the subtotal above its amount, like tax brackets.</p>
+            <table>
+                <thead>
+                    <tr><th>Above</th><th>Discount (%)</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><input type="number" data-cell="A2" value="0" min="0"></td>
+                        <td><input type="number" data-cell="B2" value="0" min="0" max="100"></td>
+                    </tr>
+                    <tr>
+                        <td><input type="number" data-cell="A3" value="2000" min="0"></td>
+                        <td><input type="number" data-cell="B3" value="5" min="0" max="100"></td>
+                    </tr>
+                    <tr>
+                        <td><input type="number" data-cell="A4" value="5000" min="0"></td>
+                        <td><input type="number" data-cell="B4" value="8" min="0" max="100"></td>
+                    </tr>
+                    <tr>
+                        <td><input type="number" data-cell="A5" value="10000" min="0"></td>
+                        <td><input type="number" data-cell="B5" value="12" min="0" max="100"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
     </main>
 
     <!-- Load jQuery -->
@@ -72,30 +218,106 @@
     <script src="../dist/jquery.calx.js"></script>
 
     <script>
-        $(document).ready(function() {
-            // Initialize Calx with data configuration
-            $('#calx_form').calx({
-                data: {
-                    // Hidden cell (no HTML element)
-                    A3: { value: 0.1 },     // Discount rate (10%)
-
-                    // Formulas for visible cells
-                    D1: { formula: 'B1*B2' },                    // Item 1 total
-                    D2: { formula: 'C1*C2' },                    // Item 2 total
-                    D3: { formula: 'D1+D2' },                    // Subtotal
-                    D4: { formula: 'D3*A3' },                    // Discount amount
-                    D5: { formula: 'D3-D4' }                     // Grand total
-                }
-            });
-
-            console.log('jQuery Calx initialized with data config!');
-
-            // Example: Access cell value programmatically
-            setTimeout(function() {
-                var grandTotal = $('#calx_form').calx('getCellValue', 'D5');
-                console.log('Grand Total:', grandTotal);
-            }, 1000);
+        // A custom function. Ranges arrive as arrays
+        $.calx.registerFunction('TIERED_DISCOUNT', function(amount, limits, rates) {
+            return limits.reduce(function(total, from, i) {
+                const to = i + 1 < limits.length ? limits[i + 1] : Infinity;
+                const part = Math.max(0, Math.min(amount, to) - from);
+                return total + part * rates[i] / 100;
+            }, 0);
         });
+
+        // Style formatters return CSS for a value. Use them with data-style-if
+        $.calx.registerStyleFormatter('target', function(status) {
+            return { color: status === 'Reached' ? 'var(--pass)' : 'var(--fail)' };
+        });
+
+        $.calx.registerStyleFormatter('bar', function(share) {
+            const end = share * 100 + '%';
+            return { background: `linear-gradient(90deg, var(--border) ${end}, transparent ${end})` };
+        });
+
+        $('#Quote, #Summary, #Catalog, #Settings').calx({
+            // Names for ranges, used in the formulas below and in each quote line
+            variables: {
+                Products: 'Catalog!A2:A7',
+                Categories: 'Catalog!B2:B7',
+                Costs: 'Catalog!C2:C7',
+                Prices: 'Catalog!D2:D7',
+                LineProducts: 'Quote!A2:A100',
+                LineCategories: 'Quote!B2:B100',
+                LineTotals: 'Quote!F2:F100',
+                LineProfits: 'Quote!G2:G100',
+                TierLimits: 'Settings!A2:A5',
+                TierRates: 'Settings!B2:B5'
+            },
+            data: {
+                Summary: {
+                    B1: { formula: 'SUM(LineTotals)' },
+                    B2: { formula: 'TIERED_DISCOUNT(B1, TierLimits, TierRates)' },
+                    B3: { formula: 'B1-B2' },
+                    B4: { formula: 'B3*TaxRate/100' },
+                    B5: { formula: 'B3+B4' },
+                    B6: { formula: 'IF(Interest>0, 0-PMT(Interest/1200, Months, B5), B5/Months)' },
+
+                    B7: { formula: 'SUM(LineProfits)-B2' },
+                    B8: { formula: 'IF(B3>0, B7/B3, 0)' },
+                    B9: { formula: 'IF(B8*100>=TargetMargin, "Reached", "Missed")' },
+                    // B12 has no element on the page: the lowest net amount that reaches the target
+                    B10: { formula: 'IF(B3>B12, 1-B12/B3, 0)' },
+                    B11: { formula: 'IF(B1>0, INDEX(LineProducts, MATCH(MAX(LineTotals), LineTotals, 0)), "None")' },
+                    B12: { formula: '(B3-B7)/(1-TargetMargin/100)' },
+
+                    // UNIQUE returns several values, they fill A15 and the cells below it
+                    A15: { formula: 'UNIQUE(Categories)' },
+                    B15: { formula: 'SUMIF(LineCategories, A15, LineTotals)' },
+                    B16: { formula: 'SUMIF(LineCategories, A16, LineTotals)' },
+                    B17: { formula: 'SUMIF(LineCategories, A17, LineTotals)' },
+                    C15: { formula: 'IF(B1>0, B15/B1, 0)' },
+                    C16: { formula: 'IF(B1>0, B16/B1, 0)' },
+                    C17: { formula: 'IF(B1>0, B17/B1, 0)' }
+                }
+            }
+        });
+
+        const products = $('#Catalog [data-cell^="A"]').map(function() {
+            return $(this).text();
+        }).get();
+        let row = 2;
+
+        function addLine(product, quantity, discount) {
+            const options = products.map(name => `<option${name === product ? ' selected' : ''}>${name}</option>`);
+
+            $('#lines').append(`
+                <tr>
+                    <td><select data-cell="A${row}" data-type="text" aria-label="Product">${options.join('')}</select></td>
+                    <td data-cell="B${row}" data-formula="INDEX(Categories, MATCH(A${row}, Products, 0))"></td>
+                    <td data-cell="C${row}" data-formula="INDEX(Prices, MATCH(A${row}, Products, 0))" data-format="currency"></td>
+                    <td><input type="number" data-cell="D${row}" value="${quantity}" min="0" aria-label="Quantity"></td>
+                    <td><input type="number" data-cell="E${row}" value="${discount}" min="0" max="100" aria-label="Discount"></td>
+                    <td data-cell="F${row}" data-formula="C${row}*D${row}*(1-E${row}/100)" data-format="currency"></td>
+                    <td data-cell="G${row}" data-formula="F${row}-D${row}*INDEX(Costs, MATCH(A${row}, Products, 0))" data-format="currency" data-style-if="negative"></td>
+                    <td><button type="button" class="btn remove-line">Remove</button></td>
+                </tr>
+            `);
+            row++;
+
+            // Add the new cells to the sheet, and follow the references again
+            $('#Quote').calx('update');
+        }
+
+        $('#lines').on('click', '.remove-line', function() {
+            $(this).closest('tr').remove();
+            $('#Quote').calx('update');
+        });
+
+        $('#add-line').click(function() {
+            addLine(products[0], 1, 0);
+        });
+
+        addLine('Laptop', 5, 5);
+        addLine('Standing desk', 4, 0);
+        addLine('Support plan', 5, 10);
     </script>
 </body>
 </html>
