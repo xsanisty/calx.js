@@ -7,7 +7,7 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/calx.esm.js",
+      "import": "./dist/calx.mjs",
       "require": "./dist/index.js"
     },
     "./jquery": "./dist/jquery.calx.js",
@@ -17,6 +17,7 @@
   "files": [
     "dist/index.js",
     "dist/calx.esm.js",
+    "dist/calx.mjs",
     "dist/jquery.calx.js",
     "dist/calx.thin.js",
     "dist/jquery.calx.thin.js",
