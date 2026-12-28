@@ -154,7 +154,10 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
         return this.mapElements([left, right], (a, b) => {
             if (this.isErrorValue(a)) return a;
             if (this.isErrorValue(b)) return b;
-            return compare(a, b);
+
+            // The order of text ignores case as well, "a" can't be equal to "A" and also larger
+            const isText = typeof a === 'string' && typeof b === 'string';
+            return isText ? compare(a.toLowerCase(), b.toLowerCase()) : compare(a, b);
         });
     }
 
