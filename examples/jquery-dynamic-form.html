@@ -137,6 +137,9 @@
 
             $('#invoice-items').append($row);
             rowCounter++;
+
+            // Add the new cells to the sheet, and follow the references again
+            $('#Invoice').calx('update');
         }
 
         // Remove a product row
@@ -149,19 +152,15 @@
 
         // Add initial rows
         $(document).ready(function() {
+            initializeCalx();
+
             addProductRow('Widget A', 99.99, 2);
             addProductRow('Widget B', 149.99, 1);
             addProductRow('Widget C', 79.99, 3);
 
-            // Initialize Calx
-            initializeCalx();
-
             // Add row button handler
             $('#add-row').click(function() {
                 addProductRow();
-
-                // Add the new cells to the sheet, and follow the references again
-                $('#Invoice').calx('update');
             });
 
             // Log calculations for debugging
