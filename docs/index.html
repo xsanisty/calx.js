@@ -20,10 +20,11 @@
     <header class="header">
         <div class="header-inner">
             <a href="index.html" class="brand">Calx.js</a>
+            <a href="index.html" aria-current="page">Documentation</a>
             <a href="../examples/index.html">Examples</a>
             <a href="https://github.com/xsanisty/calx.js" class="icon-link">
                 <svg class="icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
-                GitHub
+                <span class="icon-label">GitHub</span>
             </a>
             <button type="button" class="theme-toggle" id="theme-toggle" title="Dark mode" aria-label="Dark mode">
                 <svg class="icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -42,6 +43,7 @@
                 <li><a href="#formulas">Formulas</a></li>
                 <li><a href="#api">jQuery API</a></li>
                 <li><a href="#core-api">Core API</a></li>
+                <li><a href="#frameworks">Frameworks</a></li>
                 <li><a href="#migration">Migrating from 2.x</a></li>
                 <li><a href="#examples-link">Examples</a></li>
                 <li><a href="#contributing">Contributing</a></li>
@@ -309,6 +311,41 @@ sheet.copyRange('C3:C4', 'E5'); // to E5:E6, copied formulas are adjusted
 workbook.calculate();</code></pre>
             </section>
 
+            <section id="frameworks">
+                <h2>Frameworks</h2>
+                <p>
+                    There are components for Vue, React, Angular, Svelte, Solid and Lit. They create the sheets from
+                    the <code>data-cell</code> and <code>data-formula</code> attributes in your template. In Vue:
+                </p>
+                <pre><code class="language-html">&lt;script setup&gt;
+import { Calx, Workbook, Sheet } from '@xsanisty/calxjs-vue';
+&lt;/script&gt;
+
+&lt;template&gt;
+  &lt;Calx&gt;
+    &lt;Workbook&gt;
+      &lt;Sheet name="Order"&gt;
+        &lt;input data-cell="A1" type="number" value="10"&gt;
+        &lt;span data-cell="B1" data-formula="A1*100"&gt;&lt;/span&gt;
+      &lt;/Sheet&gt;
+    &lt;/Workbook&gt;
+  &lt;/Calx&gt;
+&lt;/template&gt;</code></pre>
+                <p>See each framework at work:</p>
+                <ul>
+                    <li><a href="../framework/vue/examples/basic.html">Vue</a></li>
+                    <li><a href="../framework/react/examples/basic.html">React</a></li>
+                    <li><a href="../framework/angular/examples/basic.html">Angular</a></li>
+                    <li><a href="../framework/svelte/examples/basic.html">Svelte</a></li>
+                    <li><a href="../framework/solid/examples/basic.html">Solid</a></li>
+                    <li><a href="../framework/lit/examples/basic.html">Lit</a></li>
+                </ul>
+                <p>
+                    The components are not on npm yet. The
+                    <a href="../framework/README.md">framework guide</a> shows how to build and use them.
+                </p>
+            </section>
+
             <section id="migration">
                 <h2>Migrating from 2.x</h2>
                 <p>
@@ -346,14 +383,34 @@ workbook.calculate();</code></pre>
 
             <section id="examples-link">
                 <h2>Examples</h2>
+                <p>Small working pages, with their HTML and JavaScript. <a href="../examples/index.html">See all examples</a>.</p>
+
+                <h3>jQuery plugin</h3>
                 <ul>
                     <li><a href="../examples/jquery-basic.html">Basic calculator</a></li>
                     <li><a href="../examples/jquery-formatters.html">Formatters and input masks</a></li>
                     <li><a href="../examples/jquery-datatypes.html">Data types</a></li>
-                    <li><a href="../examples/jquery-dynamic-form.html">Dynamic forms</a></li>
+                    <li><a href="../examples/jquery-dynamic-form.html">Dynamic form</a></li>
                     <li><a href="../examples/jquery-multisheet.html">Multiple sheets</a></li>
                     <li><a href="../examples/jquery-mortgage.html">Mortgage calculator</a></li>
                     <li><a href="../examples/jquery-advanced.html">Quote builder with four sheets</a></li>
+                </ul>
+
+                <h3>Frameworks</h3>
+                <ul>
+                    <li><a href="../framework/vue/examples/basic.html">Vue</a></li>
+                    <li><a href="../framework/react/examples/basic.html">React</a></li>
+                    <li><a href="../framework/angular/examples/basic.html">Angular</a></li>
+                    <li><a href="../framework/svelte/examples/basic.html">Svelte</a></li>
+                    <li><a href="../framework/solid/examples/basic.html">Solid</a></li>
+                    <li><a href="../framework/lit/examples/basic.html">Lit</a></li>
+                </ul>
+
+                <h3>Without jQuery</h3>
+                <ul>
+                    <li><a href="../examplesESM/index.html">ES module examples</a></li>
+                    <li><a href="../examples/calx-element-basic.html">Mount an element</a></li>
+                    <li><a href="../examples/createElement.html">Export to JSON</a></li>
                 </ul>
             </section>
 

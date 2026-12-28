@@ -13,13 +13,25 @@
 }
 
 /* Page list */
-.toc h2 {
-    margin: 24px 0 4px;
-    font-size: 14px;
+.toc details {
+    margin-top: 12px;
 }
 
-.toc h2:first-child {
-    margin-top: 0;
+.toc summary {
+    padding: 4px 0;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.toc summary:focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
+}
+
+.toc details ul {
+    margin: 0 0 8px 5px;
+    padding-left: 12px;
+    border-left: 1px solid var(--border);
 }
 
 .intro {

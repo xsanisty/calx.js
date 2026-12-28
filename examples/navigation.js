@@ -4,56 +4,18 @@
     const site = new URL('..', document.currentScript.src).href;
     const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 
-    const jqueryPages = {
+    // Every example page lists all of them. Addresses are relative to the root of the site
+    const sections = {
         'jQuery plugin': [
-            ['index.html', 'Overview'],
-            ['jquery-basic.html', 'Basic calculator'],
-            ['jquery-datatypes.html', 'Data types'],
-            ['jquery-formatters.html', 'Formatters'],
-            ['jquery-dynamic-form.html', 'Dynamic form'],
-            ['jquery-multisheet.html', 'Multiple sheets'],
-            ['jquery-mortgage.html', 'Mortgage calculator'],
-            ['jquery-advanced.html', 'Quote builder'],
-            ['jquery-thin-build-example.html', 'Thin build']
+            ['examples/jquery-basic.html', 'Basic calculator'],
+            ['examples/jquery-datatypes.html', 'Data types'],
+            ['examples/jquery-formatters.html', 'Formatters'],
+            ['examples/jquery-dynamic-form.html', 'Dynamic form'],
+            ['examples/jquery-multisheet.html', 'Multiple sheets'],
+            ['examples/jquery-mortgage.html', 'Mortgage calculator'],
+            ['examples/jquery-advanced.html', 'Quote builder'],
+            ['examples/jquery-thin-build-example.html', 'Thin build']
         ],
-        'Without jQuery': [
-            ['../examplesESM/index.html', 'ES module examples'],
-            ['calx-element-basic.html', 'Mount an element'],
-            ['createElement.html', 'Export to JSON'],
-            ['thin-build-example.html', 'Core thin build']
-        ],
-        'Tests': [
-            ['jquery-test-suite.html', 'Test suite'],
-            ['test-auto-calx-address.html', 'Automatic addresses'],
-            ['test-createcell.html', 'Create cells'],
-            ['test-currency-mask.html', 'Currency input'],
-            ['test-date-arithmetic.html', 'Date arithmetic'],
-            ['browser-initial-values-test.html', 'Initial values']
-        ]
-    };
-
-    const esmPages = {
-        'ES modules': [
-            ['index.html', 'Overview'],
-            ['esm-basic.html', 'Basic calculator'],
-            ['esm-datatypes.html', 'Data types'],
-            ['esm-formatters.html', 'Formatters'],
-            ['esm-dynamic-form.html', 'Dynamic form'],
-            ['esm-multisheet.html', 'Multiple sheets'],
-            ['esm-mortgage.html', 'Mortgage calculator'],
-            ['esm-advanced.html', 'Named cells and ranges'],
-            ['api-example.html', 'API usage']
-        ],
-        'jQuery': [
-            ['../examples/index.html', 'jQuery examples']
-        ],
-        'Tests': [
-            ['test-suite.html', 'Test suite'],
-            ['debug-values.html', 'Initial values']
-        ]
-    };
-
-    const frameworkPages = {
         'Frameworks': [
             ['framework/vue/examples/basic.html', 'Vue'],
             ['framework/react/examples/basic.html', 'React'],
@@ -61,12 +23,62 @@
             ['framework/svelte/examples/basic.html', 'Svelte'],
             ['framework/solid/examples/basic.html', 'Solid'],
             ['framework/lit/examples/basic.html', 'Lit']
-        ].map(([url, name]) => [site + url, name]),
-        'Without a framework': [
-            [site + 'examples/index.html', 'jQuery examples'],
-            [site + 'examplesESM/index.html', 'ES module examples']
+        ],
+        'Without jQuery': [
+            ['examplesESM/index.html', 'Overview'],
+            ['examplesESM/esm-basic.html', 'Basic calculator'],
+            ['examplesESM/esm-datatypes.html', 'Data types'],
+            ['examplesESM/esm-formatters.html', 'Formatters'],
+            ['examplesESM/esm-dynamic-form.html', 'Dynamic form'],
+            ['examplesESM/esm-multisheet.html', 'Multiple sheets'],
+            ['examplesESM/esm-mortgage.html', 'Mortgage calculator'],
+            ['examplesESM/esm-advanced.html', 'Named cells and ranges'],
+            ['examplesESM/api-example.html', 'API usage'],
+            ['examples/calx-element-basic.html', 'Mount an element'],
+            ['examples/createElement.html', 'Export to JSON'],
+            ['examples/thin-build-example.html', 'Thin build']
+        ],
+        'Tests': [
+            ['examples/jquery-test-suite.html', 'jQuery test suite'],
+            ['examples/test-auto-calx-address.html', 'Automatic addresses'],
+            ['examples/test-createcell.html', 'Create cells'],
+            ['examples/test-currency-mask.html', 'Currency input'],
+            ['examples/test-date-arithmetic.html', 'Date arithmetic'],
+            ['examples/browser-initial-values-test.html', 'Initial values'],
+            ['examplesESM/test-suite.html', 'ES module test suite'],
+            ['examplesESM/debug-values.html', 'ES module initial values']
         ]
     };
+
+    // The framework samples need files that are built first, and are not in the repository
+    let failed = false;
+    addEventListener('error', event => {
+        const script = event.target;
+        if (!(script instanceof HTMLScriptElement) || (script.src && !script.src.startsWith(site))) return;
+        failed = true;
+        showBuildHelp();
+    }, true);
+    addEventListener('unhandledrejection', event => {
+        // import() failed, browsers use different words for it
+        if (!/import|module/i.test(event.reason?.message)) return;
+        failed = true;
+        showBuildHelp();
+    });
+
+    // The script can fail before the page is ready, or after
+    function showBuildHelp() {
+        const folder = location.href.slice(site.length).match(/^framework\/\w+/);
+        const panel = document.getElementById('panel-result');
+        if (!failed || !folder || !panel || document.getElementById('build-help')) return;
+
+        const command = /react|lit/.test(folder[0]) ? 'build' : 'build:example';
+        panel.insertAdjacentHTML('afterbegin', `
+            <p id="build-help">
+                This sample could not be loaded. If it is not built yet, run <code>npm install</code> and
+                <code>npm run ${command}</code> in <code>${folder[0]}</code>.
+            </p>
+        `);
+    }
 
     function savedTheme() {
         try {
@@ -231,19 +243,22 @@
         const snapshot = location.protocol === 'file:' ? root.outerHTML : null;
 
         const current = location.pathname.replace(/\/$/, '/index.html');
-        const isCurrent = url => new URL(url, location.href).pathname === current;
-        const pages = location.href.startsWith(site + 'framework/') ? frameworkPages
-            : location.href.startsWith(site + 'examplesESM/') ? esmPages
-            : jqueryPages;
+        const isCurrent = url => new URL(site + url).pathname === current;
+        const link = (url, name) => `<a href="${site}${url}"${isCurrent(url) ? ' aria-current="page"' : ''}>${name}</a>`;
+        const isOverview = isCurrent('examples/index.html');
+
+        // Open the section of this page, the overview shows everything except the tests
+        const isOpen = (title, pages) => isOverview ? title !== 'Tests' : pages.some(([url]) => isCurrent(url));
 
         document.body.insertAdjacentHTML('afterbegin', `
             <header class="header">
                 <div class="header-inner">
                     <a href="${site}docs/index.html" class="brand">Calx.js</a>
                     <a href="${site}docs/index.html">Documentation</a>
+                    <a href="${site}examples/index.html" aria-current="true">Examples</a>
                     <a href="https://github.com/xsanisty/calx.js" class="icon-link">
                         <svg class="icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
-                        GitHub
+                        <span class="icon-label">GitHub</span>
                     </a>
                     <button type="button" class="theme-toggle" id="theme-toggle">
                         <svg class="icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -253,13 +268,12 @@
             </header>
             <div class="layout">
                 <nav class="toc" aria-label="Examples">
-                    ${Object.entries(pages).map(([title, links]) => `
-                        <h2>${title}</h2>
-                        <ul>
-                            ${links.map(([url, name]) => `
-                                <li><a href="${url}"${isCurrent(url) ? ' aria-current="page"' : ''}>${name}</a></li>
-                            `).join('')}
-                        </ul>
+                    ${link('examples/index.html', 'All examples')}
+                    ${Object.entries(sections).map(([title, pages]) => `
+                        <details${isOpen(title, pages) ? ' open' : ''}>
+                            <summary>${title}</summary>
+                            <ul>${pages.map(page => `<li>${link(...page)}</li>`).join('')}</ul>
+                        </details>
                     `).join('')}
                 </nav>
             </div>
@@ -269,6 +283,7 @@
 
         // The overview pages have no example, and no other script
         if (document.scripts.length > 1) addTabs(document.querySelector('main'), snapshot);
+        showBuildHelp();
 
         setTheme(root.dataset.theme);
         document.getElementById('theme-toggle').addEventListener('click', () => {

@@ -76,7 +76,8 @@ pre:focus-visible {
     text-decoration: none;
 }
 
-.header a:hover {
+.header a:hover,
+.header a[aria-current] {
     color: var(--text);
 }
 
@@ -305,5 +306,23 @@ footer p {
 
     .toc ul {
         columns: 2;
+    }
+}
+
+/* Only the icon, the text is still read out */
+@media (max-width: 480px) {
+    .header-inner {
+        gap: 4px 12px;
+        padding: 8px 16px;
+        font-size: 15px;
+    }
+
+    .icon-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
     }
 }
