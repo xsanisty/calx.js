@@ -1,185 +1,85 @@
-# CalxJS Framework Integrations
+# Calx.js framework components
 
-Official framework integrations for CalxJS spreadsheet engine.
+Components that connect [Calx.js](../readme.md) to a framework. You mark up cells in your template with `data-cell` and `data-formula`, and the components create the sheets, calculate the formulas and update the page as people type.
 
-## Available Frameworks
+| Framework | Package | Versions | Guide |
+|---|---|---|---|
+| Vue | `@xsanisty/calxjs-vue` | 3 | [vue/](vue/README.md) |
+| React | `@xsanisty/calxjs-react` | 18 | [react/](react/README.md) |
+| Angular | `@xsanisty/calxjs-angular` | 19 to 21 | [angular/](angular/README.md) |
+| Svelte | `@xsanisty/calxjs-svelte` | 4 and 5 | [svelte/](svelte/README.md) |
+| Solid | `@xsanisty/calxjs-solid` | 1.8 or later | [solid/](solid/README.md) |
+| Lit (web components) | `@xsanisty/calxjs-lit` | 3 | [lit/](lit/README.md) |
 
-### ✅ Vue 3
-**Package:** `@xsanisty/calxjs-vue`
-**Status:** Ready
-**Docs:** [Vue README](./vue/README.md)
+The packages are not on npm yet. Until they are, build them from this repository (see [Build and run the samples](#build-and-run-the-samples)).
 
-```vue
+## Usage
+
+The components use the global `Calx`. Load Calx.js with a script tag before your app:
+
+```html
+<script src="path/to/calxjs/dist/index.js"></script>
+```
+
+With a bundler, set the global yourself before the app is mounted:
+
+```javascript
+import { Calx } from '@xsanisty/calxjs';
+
+window.Calx = Calx;
+```
+
+Then put sheets in a workbook, and cells in a sheet. Vue, React, Svelte and Solid use the same three components:
+
+```jsx
 <Calx>
   <Workbook name="main">
-    <Sheet name="Sheet1">
-      <input data-cell="A1" value="10" />
+    <Sheet name="Order">
+      <input data-cell="A1" type="number" value="10" />
       <span data-cell="B1" data-formula="A1*100"></span>
     </Sheet>
   </Workbook>
 </Calx>
 ```
 
-### ✅ LitElement (Web Components)
-**Package:** `@xsanisty/calxjs-lit`
-**Status:** Ready
-**Docs:** [LitElement README](./lit/README.md)
+In React, use `defaultValue` instead of `value`, so that the input stays editable.
+
+Angular and Lit use elements:
 
 ```html
-<calx-container auto-calculate>
+<calx-container>
   <calx-workbook name="main">
-    <calx-sheet name="Sheet1">
-      <input data-cell="A1" value="10" />
+    <calx-sheet name="Order">
+      <input data-cell="A1" type="number" value="10" />
       <span data-cell="B1" data-formula="A1*100"></span>
     </calx-sheet>
   </calx-workbook>
 </calx-container>
 ```
 
-### ✅ React
-**Package:** `@xsanisty/calxjs-react`
-**Status:** Ready
-**Docs:** [React README](./react/README.md)
+Formulas can use other sheets in the same workbook, for example `Order!A1*2`.
 
-```jsx
-<Calx autoCalculate>
-  <Workbook name="main">
-    <Sheet name="Sheet1">
-      <input data-cell="A1" defaultValue="10" />
-      <span data-cell="B1" data-formula="A1*100" />
-    </Sheet>
-  </Workbook>
-</Calx>
+## Cell attributes
+
+| Attribute | Value |
+|---|---|
+| `data-cell` | Cell address, such as `A1`. Required. |
+| `data-formula` | Formula, with or without `=` at the start. |
+| `data-type` | `number`, `text`, `date` or `boolean`. Date inputs are dates without it. |
+| `data-format` | `currency`, `percentage` or `date`. Applies to output elements, not inputs. |
+
+## Build and run the samples
+
+Each folder has a sample in `examples/basic.html`. Built files are not in the repository, so build the package first:
+
+```bash
+cd framework/vue
+npm install
+npm run build          # the package, in dist/
+npm run build:example  # the sample; React and Lit do not have this step
 ```
 
-### ✅ Angular
-**Package:** `@xsanisty/calxjs-angular`
-**Status:** Ready (Angular 19+ / Zoneless)
-**Docs:** [Angular README](./angular/README.md)
-
-```html
-<calx-container [autoCalculate]="true">
-  <calx-workbook name="main">
-    <calx-sheet name="Sheet1">
-      <input data-cell="A1" value="10" />
-      <span data-cell="B1" data-formula="A1*100"></span>
-    </calx-sheet>
-  </calx-workbook>
-</calx-container>
-```
-
-### 🚧 Svelte (Coming Soon)
-**Package:** `@xsanisty/calxjs-react`
-**Status:** Planned
-
-```jsx
-<Calx>
-  <Workbook name="main">
-    <Sheet name="Sheet1">
-      <input data-cell="A1" defaultValue="10" />
-      <span data-cell="B1" data-formula="A1*100" />
-    </Sheet>
-  </Workbook>
-</Calx>
-```
-
-### 🚧 Angular (Coming Soon)
-**Package:** `@xsanisty/calxjs-angular`
-**Status:** Planned
-
-```html
-<calx>
-  <calx-workbook name="main">
-    <calx-sheet name="Sheet1">
-      <input data-cell="A1" value="10" />
-      <span data-cell="B1" data-formula="A1*100"></span>
-    </calx-sheet>
-  </calx-workbook>
-</calx>
-```
-
-### 🚧 Svelte (Coming Soon)
-**Package:** `@xsanisty/calxjs-svelte`
-**Status:** Planned
-
-```svelte
-<Calx>
-  <Workbook name="main">
-    <Sheet name="Sheet1">
-      <input data-cell="A1" value="10" />
-      <span data-cell="B1" data-formula="A1*100" />
-    </Sheet>
-  </Workbook>
-</Calx>
-```
-
-### ✅ SolidJS
-**Package:** `@xsanisty/calxjs-solid`
-**Status:** Ready (Solid 1.8+)
-**Docs:** [SolidJS README](./solid/README.md)
-
-```tsx
-<Calx autoCalculate={true}>
-  <Workbook name="main">
-    <Sheet name="Sheet1">
-      <input data-cell="A1" value="10" />
-      <span data-cell="B1" data-formula="A1*100" />
-    </Sheet>
-  </Workbook>
-</Calx>
-```
-
-## Features
-
-All framework integrations provide:
-
-- 🎯 **Declarative API** - Component-based template syntax
-- ⚡ **Reactive** - Automatic updates on data changes
-- 📊 **Full CalxJS Power** - 400+ Excel functions
-- 📅 **Date Support** - UTC date handling
-- 💰 **Formatting** - Currency, percentage, date formats
-- 🔗 **Data Binding** - Two-way data binding
-- 📡 **External Data** - Load from JSON/APIs
-- 🎨 **Customizable** - Bring your own styles
-
-## Common Cell Attributes
-
-All frameworks support these data attributes:
-
-### `data-cell="A1"`
-Cell address in Excel notation
-
-### `data-formula="A1*100"`
-Formula expression (with or without `=`)
-
-### `data-type="number|text|date|boolean"`
-Cell data type
-
-### `data-format="currency|percentage|date"`
-Display format
-
-## Development Roadmap
-
-- [x] Vue 3 integration
-- [x] LitElement (Web Components) integration
-- [x] React integration
-- [x] Angular integration (19+ / Zoneless)
-- [x] Svelte integration (4 & 5)
-- [x] SolidJS integration (1.8+)
-- [ ] Angular integration
-- [ ] Svelte integration
-- [ ] Solid.js integration
-- [ ] Web Components
-
-## Contributing
-
-Contributions are welcome! Each framework integration should:
-
-1. Follow the declarative component API pattern
-2. Support all common cell attributes
-3. Provide TypeScript definitions
-4. Include comprehensive examples
-5. Have proper documentation
+Then open `framework/vue/examples/basic.html` through a web server that serves the root of the repository, for example with `npx http-server` started there.
 
 ## License
 
