@@ -6,6 +6,7 @@
   "types": "dist/index.d.ts",
   "exports": {
     ".": {
+      "types": "./dist/index.d.ts",
       "import": "./dist/calx.esm.js",
       "require": "./dist/index.js"
     },
@@ -15,6 +16,7 @@
   },
   "files": [
     "dist/index.js",
+    "dist/calx.esm.js",
     "dist/jquery.calx.js",
     "dist/calx.thin.js",
     "dist/jquery.calx.thin.js",
@@ -39,8 +41,9 @@
   },
   "scripts": {
     "build": "webpack && webpack --config webpack.jquery.config.js",
-    "build:all": "npm run build && npm run build:thin",
+    "build:all": "npm run build && npm run build:esm && npm run build:thin",
     "build:core": "webpack",
+    "build:esm": "webpack --config webpack.esm.config.js",
     "build:jquery": "webpack --config webpack.jquery.config.js",
     "build:thin": "webpack --config webpack.thin.config.js && webpack --config webpack.jquery.thin.config.js",
     "build:thin-core": "webpack --config webpack.thin.config.js",
