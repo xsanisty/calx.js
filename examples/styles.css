@@ -28,6 +28,7 @@
 }
 
 main > h2,
+.tab-panel > h2,
 main form > h2 {
     margin-top: 40px;
 }
@@ -35,6 +36,40 @@ main form > h2 {
 main form h3:first-child,
 .example > h2,
 .example-card > h3 {
+    margin-top: 0;
+}
+
+/* Result and code of an example */
+.tabs {
+    display: flex;
+    gap: 24px;
+    margin: 24px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.tabs > button {
+    margin-bottom: -1px;
+    padding: 8px 0;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.tabs > button:hover {
+    color: var(--text);
+}
+
+.tabs > button[aria-selected="true"] {
+    border-bottom-color: var(--link);
+    color: var(--text);
+    font-weight: 600;
+}
+
+.tab-panel > :first-child {
     margin-top: 0;
 }
 

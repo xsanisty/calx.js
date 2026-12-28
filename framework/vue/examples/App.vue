@@ -3,9 +3,6 @@ import { Calx, Workbook, Sheet } from '../src/index.js';
 </script>
 
 <template>
-  <h1>Vue 3 components</h1>
-  <p class="intro">Each block is one sheet in the same workbook.</p>
-
   <Calx :autoCalculate="true">
     <Workbook name="main">
 

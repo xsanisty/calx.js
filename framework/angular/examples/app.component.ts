@@ -8,9 +8,6 @@ import { SheetComponent } from '../src/sheet.component';
   standalone: true,
   imports: [CalxComponent, WorkbookComponent, SheetComponent],
   template: `
-    <h1>Angular components</h1>
-    <p class="intro">Each block is one sheet in the same workbook.</p>
-
     <calx-container [autoCalculate]="true">
       <calx-workbook name="main">
 

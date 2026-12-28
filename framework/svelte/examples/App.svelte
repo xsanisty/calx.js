@@ -2,9 +2,6 @@
   import { Calx, Workbook, Sheet } from '../src/index.js';
 </script>
 
-<h1>Svelte components</h1>
-<p class="intro">Each block is one sheet in the same workbook.</p>
-
 <Calx autoCalculate={true}>
   <Workbook name="main">
 

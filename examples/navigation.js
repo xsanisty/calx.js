@@ -94,7 +94,140 @@
     // Follow the system until the reader picks a theme
     systemTheme.addEventListener('change', () => setTheme(initialTheme()));
 
+    // Put the example in a "Result" tab, followed by tabs with its source
+    function addTabs(main, snapshot) {
+        // Compiled examples name their source file in <main data-source>, others show the page itself
+        const file = main.dataset.source;
+        const sources = /\.tsx?$/.test(file)
+            ? [['typescript', 'TypeScript']]
+            : [['markup', 'HTML'], ['javascript', 'JavaScript']];
+        const example = [...main.childNodes].filter(node => !(node.matches && node.matches('h1, .intro')));
+
+        main.insertAdjacentHTML('beforeend', `
+            <div class="tabs" role="tablist" aria-label="Example">
+                ${[['result', 'Result'], ...sources].map(([id, name]) => `
+                    <button type="button" role="tab" id="tab-${id}" aria-controls="panel-${id}">${name}</button>
+                `).join('')}
+            </div>
+            <div class="tab-panel" role="tabpanel" id="panel-result" aria-labelledby="tab-result"></div>
+            ${sources.map(([id]) => `
+                <div class="tab-panel" role="tabpanel" id="panel-${id}" aria-labelledby="tab-${id}" hidden>
+                    <pre tabindex="0"><code>Loading...</code></pre>
+                </div>
+            `).join('')}
+        `);
+        document.getElementById('panel-result').append(...example);
+
+        const tabs = [...main.querySelectorAll('.tabs > [role="tab"]')];
+        let loaded = false;
+
+        function select(selected) {
+            tabs.forEach(tab => {
+                tab.setAttribute('aria-selected', tab === selected);
+                tab.tabIndex = tab === selected ? 0 : -1;
+                document.getElementById(tab.getAttribute('aria-controls')).hidden = tab !== selected;
+            });
+
+            if (selected.id !== 'tab-result' && !loaded) {
+                loaded = true;
+                showSources(sources.map(([id]) => id), file, snapshot);
+            }
+        }
+
+        tabs.forEach((tab, index) => {
+            tab.addEventListener('click', () => select(tab));
+            tab.addEventListener('keydown', event => {
+                const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+                if (!step) return;
+                const next = tabs[(index + step + tabs.length) % tabs.length];
+                select(next);
+                next.focus();
+            });
+        });
+
+        select(tabs[0]);
+    }
+
+    async function showSources(languages, file, snapshot) {
+        const blocks = languages.map(language => document.querySelector(`#panel-${language} code`));
+
+        try {
+            let source = snapshot;
+            if (file || !snapshot) {
+                const response = await fetch(file || location.href);
+                if (!response.ok) throw new Error(response.statusText);
+                source = await response.text();
+            }
+
+            const parts = languages.length === 1 ? [source.trim()] : splitSource(file ? source : exampleSource(source));
+            blocks.forEach((block, index) => { block.textContent = parts[index]; });
+        } catch (e) {
+            blocks.forEach(block => { block.textContent = 'The code could not be loaded.'; });
+            return;
+        }
+
+        highlight(blocks, languages);
+    }
+
+    // The part of the page that makes the example, without the layout shared by all pages
+    function exampleSource(html) {
+        const start = html.indexOf('>', html.indexOf('<main')) + 1;
+        const end = html.indexOf('</main>', start);
+        const libraries = (html.slice(0, start).match(/^[ \t]*<script[^]*?<\/script>/gm) || [])
+            .filter(script => !script.includes('navigation.js'));
+        const content = html.slice(start, end)
+            .replace(/<h1>[^]*?<\/h1>/, '')
+            .replace(/<p class="intro">[^]*?<\/p>/, '');
+        const scripts = html.slice(end + '</main>'.length, html.lastIndexOf('</body>'));
+
+        return [libraries.join('\n'), content, scripts].map(unindent).filter(Boolean).join('\n\n');
+    }
+
+    // Separate the inline scripts from the HTML. Scripts loaded from a file stay in the HTML
+    function splitSource(source) {
+        const scripts = [];
+        const html = source.replace(
+            /(?:<!--(?:(?!-->)[^])*-->\s*)?<script(?![^>]*(?:src=|importmap))[^>]*>([^]*?)<\/script>/g,
+            (match, script) => {
+                scripts.push(unindent(script));
+                return '';
+            }
+        );
+
+        return [html.trim().replace(/\n\s*\n(\s*\n)+/g, '\n\n'), scripts.join('\n\n')];
+    }
+
+    function unindent(text) {
+        const lines = text.replace(/^(\s*\n)+/, '').trimEnd().split('\n');
+        const indent = new RegExp(`^\\s{0,${lines[0].search(/\S|$/)}}`);
+        return lines.map(line => line.replace(indent, '')).join('\n');
+    }
+
+    // Colors are optional, the code is readable without them
+    async function highlight(blocks, languages) {
+        const load = url => new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/' + url;
+            script.onload = resolve;
+            script.onerror = reject;
+            document.head.append(script);
+        });
+
+        try {
+            window.Prism = { manual: true };
+            await load('prism.min.js');
+            if (languages.includes('typescript')) await load('components/prism-typescript.min.js');
+            blocks.forEach((block, index) => {
+                const language = languages[index];
+                block.innerHTML = Prism.highlight(block.textContent, Prism.languages[language], language);
+            });
+        } catch (e) { /* offline */ }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
+        // Opened from disk, the page can't be fetched for the source tabs. Keep it as it is now
+        const snapshot = location.protocol === 'file:' ? root.outerHTML : null;
+
         const current = location.pathname.replace(/\/$/, '/index.html');
         const isCurrent = url => new URL(url, location.href).pathname === current;
         const pages = location.href.startsWith(site + 'framework/') ? frameworkPages
@@ -125,6 +258,9 @@
         `);
 
         document.querySelector('.layout').append(document.querySelector('main'));
+
+        // The overview pages have no example, and no other script
+        if (document.scripts.length > 1) addTabs(document.querySelector('main'), snapshot);
 
         setTheme(root.dataset.theme);
         document.getElementById('theme-toggle').addEventListener('click', () => {
