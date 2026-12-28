@@ -49,6 +49,7 @@ createApp(App).use(CalxVue).mount('#app');
 - `name`: default `'default'`.
 - `dataSource`: sheets to load, see [Load data](#load-data).
 - `@ready`: the workbook is created. Receives the workbook. The sheets are not there yet.
+- `@calculated`: the page is updated after a change on any sheet. Receives the workbook.
 - Methods, through a template ref: `calculate()`, `build()` and `getSheet(name)`.
 
 **`<Sheet>`** holds the cells.
@@ -99,7 +100,7 @@ function showTotal() {
 
 ## Load data
 
-`dataSource` takes an object with sheets that formulas can use. Loading from a URL does not work in this package yet, so fetch the data first.
+`dataSource` takes an object with sheets that formulas can use, or the URL of a JSON file with the same content.
 
 ```vue
 <script setup>
@@ -124,7 +125,7 @@ const rates = {
 </template>
 ```
 
-The loaded sheets must have other names than the sheets in the template. A sheet that is in both gives the error "already exists".
+Loaded data can also fill the sheets in the template. For a cell that is in both, the loaded value replaces the value in the template, but a formula in the template is kept. When the URL changes, the new data is loaded.
 
 ## Without a bundler
 

@@ -5,6 +5,9 @@ import { CalxService } from './calx.component';
 @Injectable()
 export class WorkbookService {
   workbook: any = null;
+  loadedData: any = null;
+  setReady!: (workbook: any) => void;
+  readonly ready = new Promise<any>(resolve => { this.setReady = resolve; });
   sheets = new Map<string, any>();
   private updateCallbacks = new Map<string, () => void>();
 
@@ -22,6 +25,10 @@ export class WorkbookService {
         callback();
       }
     });
+  }
+
+  getLoadedCell(sheetName: string, cellAddress: string): any {
+    return this.loadedData?.sheets?.[sheetName]?.cells?.[cellAddress];
   }
 
   getCellValue(sheetName: string, cellAddress: string): any {
@@ -73,7 +80,9 @@ export class WorkbookComponent implements OnInit, OnDestroy {
     const workbook = data ? Calx.createWorkbookFromData(data) : Calx.createWorkbook();
     workbook.autoCalculate = this.calxService.autoCalculate;
 
+    this.workbookService.loadedData = data;
     this.workbookService.workbook = workbook;
+    this.workbookService.setReady(workbook);
     this.calxService.workbooks.set(this.name, workbook);
   }
 

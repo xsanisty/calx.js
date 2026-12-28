@@ -43,6 +43,7 @@ Use `defaultValue`, not `value`. Calx.js reads the inputs itself, and React bloc
 - `name`: default `'default'`.
 - `dataSource`: sheets to load, see [Load data](#load-data).
 - `onReady(workbook)`: the workbook is created. The sheets are not there yet.
+- `onCalculated(workbook)`: the page is updated after someone changed an input on any sheet.
 
 **`<Sheet>`** holds the cells.
 
@@ -87,7 +88,7 @@ const rates = {
 </Workbook>
 ```
 
-The loaded sheets must have other names than the sheets in the template. A sheet that is in both gives the error "already exists".
+Loaded data can also fill the sheets in the template. For a cell that is in both, the loaded value replaces the value in the template, but a formula in the template is kept.
 
 ## Without a bundler
 

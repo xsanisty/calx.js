@@ -21,19 +21,22 @@ const emit = defineEmits(['ready', 'calculated'])
 
 const workbookContext = inject('workbookContext')
 let sheet = null
+let unmounted = false
 
 onMounted(async () => {
   await nextTick()
 
-  const workbook = workbookContext.workbook
-  if (!workbook) {
-    console.error('Workbook not found')
-    return
-  }
+  // Data from a URL takes a while
+  const workbook = await workbookContext.ready
+  if (unmounted) return
 
-  // Create sheet
-  sheet = workbook.createSheet(props.name)
+  // Use the loaded sheet if there is one
+  sheet = workbook.getSheets()[props.name] || workbook.createSheet(props.name)
   workbookContext.registerSheet(props.name, sheet)
+
+  // Let the other sheets be created first, formulas may use them
+  await nextTick()
+  if (unmounted) return
 
   // Process all elements with data-cell attribute
   const container = document.querySelector(`[data-sheet="${props.name}"]`)
@@ -45,18 +48,20 @@ onMounted(async () => {
   workbook.build()
   workbook.calculate()
 
-  // Update displays after initial calculation
-  if (container) {
-    updateDisplays(container)
-  }
-
   // Register update callback for cross-sheet updates
-  workbookContext.registerUpdateCallback(props.name, () => {
+  workbookContext.registerUpdateCallback(props.name, (reload) => {
     const container = document.querySelector(`[data-sheet="${props.name}"]`)
     if (container) {
-      updateDisplays(container)
+      if (reload) {
+        processElements(container, sheet)
+      } else {
+        updateDisplays(container)
+      }
     }
   })
+
+  // Sheets that were there already may use this one
+  workbookContext.refreshSheets()
 
   emit('ready', sheet)
 
@@ -67,6 +72,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  unmounted = true
   const container = document.querySelector(`[data-sheet="${props.name}"]`)
   if (container) {
     container.removeEventListener('input', handleInput)
@@ -85,11 +91,24 @@ function processElements(container, sheet) {
     if (!cellAddress) return
 
     // Create cell
+    const loaded = workbookContext.getLoadedCell(props.name, cellAddress)
+    const isInput = element.tagName === 'INPUT' || element.tagName === 'TEXTAREA'
     const cellConfig = {}
 
     if (formula) {
       cellConfig.formula = formula.startsWith('=') ? formula : '=' + formula
-    } else if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA') {
+    } else if (loaded) {
+      // Loaded data replaces what the template has
+      if (loaded.formula) {
+        cellConfig.formula = loaded.formula
+      } else {
+        cellConfig.value = loaded.value
+      }
+
+      if (isInput) {
+        element.value = String(loaded.value ?? '')
+      }
+    } else if (isInput) {
       cellConfig.value = element.value
     }
 
@@ -100,7 +119,19 @@ function processElements(container, sheet) {
       cellConfig.type = dataType
     }
 
-    const cell = sheet.createCell(cellAddress, cellConfig)
+    // Loaded cells exist already
+    let cell = sheet.cells[cellAddress]
+    if (!cell) {
+      cell = sheet.createCell(cellAddress, cellConfig)
+    } else {
+      if (cellConfig.type) cell.type = cellConfig.type
+
+      if (cellConfig.formula) {
+        cell.formula = cellConfig.formula
+      } else if (cellConfig.value !== undefined) {
+        cell.value = cellConfig.value
+      }
+    }
 
     // Set format
     if (format) {
@@ -152,6 +183,8 @@ function updateDisplays() {
       }
 
       element.textContent = displayValue
+    } else if (cell.formula && element.type !== 'date') {
+      element.value = String(cell.value ?? '')
     } else if (element.tagName === 'INPUT' && element.type === 'date' && typeof cell.value === 'number') {
       // Handle date inputs
       const date = new Date((cell.value - 25569) * 86400 * 1000)

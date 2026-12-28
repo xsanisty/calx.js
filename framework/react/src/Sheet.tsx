@@ -13,32 +13,18 @@ export const Sheet: React.FC<SheetProps> = ({ name, onCalculated, onReady, child
   const workbookContext = useWorkbookContext();
   const containerRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<any>(null);
+  const onCalculatedRef = useRef(onCalculated);
+  onCalculatedRef.current = onCalculated;
 
   useEffect(() => {
     if (!workbookContext.workbook || !containerRef.current) return;
 
     const { workbook } = workbookContext;
-    const sheet = workbook.createSheet(name);
+    // Use the loaded sheet if there is one
+    const sheet = workbook.getSheets()[name] || workbook.createSheet(name);
     sheetRef.current = sheet;
 
     workbookContext.registerSheet(name, sheet);
-
-    // Process elements with data-cell attributes
-    processElements(containerRef.current, sheet);
-
-    // Build and calculate
-    workbook.build();
-    workbook.calculate();
-
-    // Update displays
-    updateDisplays(containerRef.current);
-
-    // Register update callback for cross-sheet updates
-    workbookContext.registerUpdateCallback(name, () => {
-      updateDisplays(containerRef.current);
-    });
-
-    onReady?.(sheet);
 
     // Set up event delegation
     const handleInput = (e: Event) => {
@@ -47,14 +33,39 @@ export const Sheet: React.FC<SheetProps> = ({ name, onCalculated, onReady, child
         target._calxCell.value = target.value;
         // Update all sheets for cross-sheet references
         workbookContext.updateAllSheets();
-        onCalculated?.(sheet);
+        onCalculatedRef.current?.(sheet);
       }
     };
 
-    containerRef.current.addEventListener('input', handleInput);
+    const container = containerRef.current;
+    container.addEventListener('input', handleInput);
+
+    // Let the other sheets be created first, formulas may use them
+    let unmounted = false;
+    Promise.resolve().then(() => {
+      if (unmounted) return;
+
+      // Process elements with data-cell attributes
+      processElements(container, sheet);
+
+      // Build and calculate
+      workbook.build();
+      workbook.calculate();
+
+      // Register update callback for cross-sheet updates
+      workbookContext.registerUpdateCallback(name, () => {
+        updateDisplays(containerRef.current);
+      });
+
+      // Sheets that were there already may use this one
+      workbookContext.refreshSheets();
+
+      onReady?.(sheet);
+    });
 
     return () => {
-      containerRef.current?.removeEventListener('input', handleInput);
+      unmounted = true;
+      container.removeEventListener('input', handleInput);
     };
   }, [workbookContext.workbook]);
 
@@ -70,11 +81,24 @@ export const Sheet: React.FC<SheetProps> = ({ name, onCalculated, onReady, child
 
       if (!cellAddress) return;
 
+      const loaded = workbookContext.getLoadedCell(name, cellAddress);
+      const isInput = element.tagName === 'INPUT' || element.tagName === 'TEXTAREA';
       const cellConfig: any = {};
 
       if (formula) {
         cellConfig.formula = formula.startsWith('=') ? formula : '=' + formula;
-      } else if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA') {
+      } else if (loaded) {
+        // Loaded data replaces what the template has
+        if (loaded.formula) {
+          cellConfig.formula = loaded.formula;
+        } else {
+          cellConfig.value = loaded.value;
+        }
+
+        if (isInput) {
+          (element as HTMLInputElement).value = String(loaded.value ?? '');
+        }
+      } else if (isInput) {
         cellConfig.value = (element as HTMLInputElement).value;
       }
 
@@ -85,7 +109,19 @@ export const Sheet: React.FC<SheetProps> = ({ name, onCalculated, onReady, child
         cellConfig.type = dataType;
       }
 
-      const cell = sheet.createCell(cellAddress, cellConfig);
+      // Loaded cells exist already
+      let cell = sheet.cells[cellAddress];
+      if (!cell) {
+        cell = sheet.createCell(cellAddress, cellConfig);
+      } else {
+        if (cellConfig.type) cell.type = cellConfig.type;
+
+        if (cellConfig.formula) {
+          cell.formula = cellConfig.formula;
+        } else if (cellConfig.value !== undefined) {
+          cell.value = cellConfig.value;
+        }
+      }
 
       if (format) {
         cell.format = format;
@@ -121,6 +157,8 @@ export const Sheet: React.FC<SheetProps> = ({ name, onCalculated, onReady, child
         }
 
         element.textContent = displayValue;
+      } else if (cell.formula && (element as HTMLInputElement).type !== 'date') {
+        (element as HTMLInputElement).value = String(cell.value ?? '');
       } else if ((element as HTMLInputElement).type === 'date' && typeof cell.value === 'number') {
         const date = new Date((cell.value - 25569) * 86400 * 1000);
         (element as HTMLInputElement).value = date.toISOString().split('T')[0];

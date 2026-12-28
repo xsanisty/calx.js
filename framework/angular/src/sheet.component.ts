@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, OnDestroy, ElementRef, AfterViewInit, inject } from '@angular/core';
+import { Component, Input, OnDestroy, ElementRef, AfterViewInit, inject } from '@angular/core';
 import { Calx } from '@xsanisty/calxjs';
 import { WorkbookService } from './workbook.component';
 
@@ -7,50 +7,48 @@ import { WorkbookService } from './workbook.component';
   standalone: true,
   template: '<ng-content></ng-content>'
 })
-export class SheetComponent implements OnInit, AfterViewInit, OnDestroy {
+export class SheetComponent implements AfterViewInit, OnDestroy {
   @Input() name!: string;
 
   private sheet: any = null;
+  private destroyed = false;
   private inputListener?: (e: Event) => void;
 
   private workbookService = inject(WorkbookService);
   private elementRef = inject(ElementRef);
 
-  ngOnInit() {
-    const workbook = this.workbookService.workbook;
-    if (!workbook) {
-      console.error('Workbook not found');
-      return;
-    }
+  async ngAfterViewInit() {
+    // Data from a URL takes a while
+    const workbook = await this.workbookService.ready;
+    if (this.destroyed) return;
 
-    this.sheet = workbook.createSheet(this.name);
+    // Use the loaded sheet if there is one
+    this.sheet = workbook.getSheets()[this.name] || workbook.createSheet(this.name);
     this.workbookService.registerSheet(this.name, this.sheet);
-  }
 
-  ngAfterViewInit() {
-    setTimeout(() => {
-      this.processElements();
+    // Let the other sheets be created first, formulas may use them
+    await Promise.resolve();
+    if (this.destroyed) return;
 
-      const workbook = this.workbookService.workbook;
-      if (workbook) {
-        workbook.build();
-        workbook.calculate();
-      }
+    this.processElements();
+    workbook.build();
+    workbook.calculate();
 
+    // Register update callback for cross-sheet updates
+    this.workbookService.registerUpdateCallback(this.name, () => {
       this.updateDisplays();
-
-      // Register update callback for cross-sheet updates
-      this.workbookService.registerUpdateCallback(this.name, () => {
-        this.updateDisplays();
-      });
-
-      // Set up event listener
-      this.inputListener = (e: Event) => this.handleInput(e);
-      this.elementRef.nativeElement.addEventListener('input', this.inputListener);
     });
+
+    // Sheets that were there already may use this one
+    this.workbookService.updateAllSheets();
+
+    // Set up event listener
+    this.inputListener = (e: Event) => this.handleInput(e);
+    this.elementRef.nativeElement.addEventListener('input', this.inputListener);
   }
 
   ngOnDestroy() {
+    this.destroyed = true;
     if (this.inputListener) {
       this.elementRef.nativeElement.removeEventListener('input', this.inputListener);
     }
@@ -69,11 +67,24 @@ export class SheetComponent implements OnInit, AfterViewInit, OnDestroy {
 
       if (!cellAddress) return;
 
+      const loaded = this.workbookService.getLoadedCell(this.name, cellAddress);
+      const isInput = element.tagName === 'INPUT' || element.tagName === 'TEXTAREA';
       const cellConfig: any = {};
 
       if (formula) {
         cellConfig.formula = formula.startsWith('=') ? formula : '=' + formula;
-      } else if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA') {
+      } else if (loaded) {
+        // Loaded data replaces what the template has
+        if (loaded.formula) {
+          cellConfig.formula = loaded.formula;
+        } else {
+          cellConfig.value = loaded.value;
+        }
+
+        if (isInput) {
+          (element as HTMLInputElement).value = String(loaded.value ?? '');
+        }
+      } else if (isInput) {
         cellConfig.value = (element as HTMLInputElement).value;
       }
 
@@ -84,7 +95,19 @@ export class SheetComponent implements OnInit, AfterViewInit, OnDestroy {
         cellConfig.type = dataType;
       }
 
-      const cell = this.sheet.createCell(cellAddress, cellConfig);
+      // Loaded cells exist already
+      let cell = this.sheet.cells[cellAddress];
+      if (!cell) {
+        cell = this.sheet.createCell(cellAddress, cellConfig);
+      } else {
+        if (cellConfig.type) cell.type = cellConfig.type;
+
+        if (cellConfig.formula) {
+          cell.formula = cellConfig.formula;
+        } else if (cellConfig.value !== undefined) {
+          cell.value = cellConfig.value;
+        }
+      }
 
       if (format) {
         cell.format = format;
@@ -131,6 +154,8 @@ export class SheetComponent implements OnInit, AfterViewInit, OnDestroy {
         }
 
         element.textContent = displayValue;
+      } else if (cell.formula && (element as HTMLInputElement).type !== 'date') {
+        (element as HTMLInputElement).value = String(cell.value ?? '');
       } else if ((element as HTMLInputElement).type === 'date' && typeof cell.value === 'number') {
         const date = new Date((cell.value - 25569) * 86400 * 1000);
         (element as HTMLInputElement).value = date.toISOString().split('T')[0];

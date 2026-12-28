@@ -1,4 +1,4 @@
-import { onMount, onCleanup, JSX, createSignal } from 'solid-js';
+import { createEffect, onCleanup, JSX } from 'solid-js';
 import { Calx } from '@xsanisty/calxjs';
 import { useWorkbook } from './Workbook';
 
@@ -8,25 +8,22 @@ export function Sheet(props: {
 }) {
   let containerRef: HTMLDivElement | undefined;
   const workbookContext = useWorkbook();
-  const [sheet, setSheet] = createSignal<any>(null);
+  let sheet: any = null;
 
-  onMount(() => {
+  // Runs again when the workbook is there, data from a URL takes a while
+  createEffect(() => {
     const workbook = workbookContext.workbook;
-    if (!workbook) {
-      console.error('Workbook not found');
-      return;
-    }
+    if (!workbook || sheet) return;
 
-    const sheetInstance = workbook.createSheet(props.name);
-    setSheet(sheetInstance);
-    workbookContext.registerSheet(props.name, sheetInstance);
+    // Use the loaded sheet if there is one
+    sheet = workbook.getSheets()[props.name] || workbook.createSheet(props.name);
+    workbookContext.registerSheet(props.name, sheet);
 
     setTimeout(() => {
       if (containerRef) {
-        processElements(containerRef, sheetInstance);
+        processElements(containerRef, sheet);
         workbook.build();
         workbook.calculate();
-        updateDisplays(containerRef);
 
         // Register update callback for cross-sheet updates
         workbookContext.registerUpdateCallback(props.name, () => {
@@ -34,6 +31,9 @@ export function Sheet(props: {
             updateDisplays(containerRef);
           }
         });
+
+        // Sheets that were there already may use this one
+        workbookContext.updateAllSheets();
 
         // Add input listener
         containerRef.addEventListener('input', handleInput);
@@ -59,11 +59,24 @@ export function Sheet(props: {
 
       if (!cellAddress) return;
 
+      const loaded = workbookContext.getLoadedCell(props.name, cellAddress);
+      const isInput = element.tagName === 'INPUT' || element.tagName === 'TEXTAREA';
       const cellConfig: any = {};
 
       if (formula) {
         cellConfig.formula = formula.startsWith('=') ? formula : '=' + formula;
-      } else if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA') {
+      } else if (loaded) {
+        // Loaded data replaces what the template has
+        if (loaded.formula) {
+          cellConfig.formula = loaded.formula;
+        } else {
+          cellConfig.value = loaded.value;
+        }
+
+        if (isInput) {
+          (element as HTMLInputElement).value = String(loaded.value ?? '');
+        }
+      } else if (isInput) {
         cellConfig.value = (element as HTMLInputElement).value;
       }
 
@@ -74,7 +87,19 @@ export function Sheet(props: {
         cellConfig.type = dataType;
       }
 
-      const cell = sheet.createCell(cellAddress, cellConfig);
+      // Loaded cells exist already
+      let cell = sheet.cells[cellAddress];
+      if (!cell) {
+        cell = sheet.createCell(cellAddress, cellConfig);
+      } else {
+        if (cellConfig.type) cell.type = cellConfig.type;
+
+        if (cellConfig.formula) {
+          cell.formula = cellConfig.formula;
+        } else if (cellConfig.value !== undefined) {
+          cell.value = cellConfig.value;
+        }
+      }
 
       if (format) {
         cell.format = format;
@@ -115,6 +140,8 @@ export function Sheet(props: {
         }
 
         element.textContent = displayValue;
+      } else if (cell.formula && (element as HTMLInputElement).type !== 'date') {
+        (element as HTMLInputElement).value = String(cell.value ?? '');
       } else if ((element as HTMLInputElement).type === 'date' && typeof cell.value === 'number') {
         const date = new Date((cell.value - 25569) * 86400 * 1000);
         (element as HTMLInputElement).value = date.toISOString().split('T')[0];

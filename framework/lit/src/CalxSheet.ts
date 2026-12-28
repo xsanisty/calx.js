@@ -37,8 +37,8 @@ export class CalxSheet extends LitElement {
       return;
     }
 
-    // Create sheet
-    this.sheet = workbook.createSheet(this.name);
+    // Use the loaded sheet if there is one
+    this.sheet = workbook.getSheets()[this.name] || workbook.createSheet(this.name);
 
     // Register with parent
     this.dispatchEvent(new CustomEvent('register-sheet', {
@@ -57,13 +57,13 @@ export class CalxSheet extends LitElement {
     workbook.build();
     workbook.calculate();
 
-    // Update displays
-    this.updateDisplays();
-
     // Register update callback for cross-sheet updates
     this.workbookContext.registerUpdateCallback(this.name, () => {
       this.updateDisplays();
     });
+
+    // Sheets that were there already may use this one
+    this.workbookContext.updateAllSheets();
 
     // Set up event listener
     this.addEventListener('input', this.handleInput.bind(this));
@@ -104,11 +104,24 @@ export class CalxSheet extends LitElement {
       if (!cellAddress) return;
 
       // Create cell config
+      const loaded = this.workbookContext.getLoadedCell(this.name, cellAddress);
+      const isInput = element.tagName === 'INPUT' || element.tagName === 'TEXTAREA';
       const cellConfig: any = {};
 
       if (formula) {
         cellConfig.formula = formula.startsWith('=') ? formula : '=' + formula;
-      } else if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA') {
+      } else if (loaded) {
+        // Loaded data replaces what the template has
+        if (loaded.formula) {
+          cellConfig.formula = loaded.formula;
+        } else {
+          cellConfig.value = loaded.value;
+        }
+
+        if (isInput) {
+          (element as HTMLInputElement).value = String(loaded.value ?? '');
+        }
+      } else if (isInput) {
         cellConfig.value = (element as HTMLInputElement).value;
       }
 
@@ -119,7 +132,19 @@ export class CalxSheet extends LitElement {
         cellConfig.type = dataType;
       }
 
-      const cell = this.sheet.createCell(cellAddress, cellConfig);
+      // Loaded cells exist already
+      let cell = this.sheet.cells[cellAddress];
+      if (!cell) {
+        cell = this.sheet.createCell(cellAddress, cellConfig);
+      } else {
+        if (cellConfig.type) cell.type = cellConfig.type;
+
+        if (cellConfig.formula) {
+          cell.formula = cellConfig.formula;
+        } else if (cellConfig.value !== undefined) {
+          cell.value = cellConfig.value;
+        }
+      }
 
       // Set format
       if (format) {
@@ -169,6 +194,8 @@ export class CalxSheet extends LitElement {
         }
 
         element.textContent = displayValue;
+      } else if (cell.formula && (element as HTMLInputElement).type !== 'date') {
+        (element as HTMLInputElement).value = String(cell.value ?? '');
       } else if ((element as HTMLInputElement).type === 'date' && typeof cell.value === 'number') {
         // Handle date inputs
         const date = new Date((cell.value - 25569) * 86400 * 1000);

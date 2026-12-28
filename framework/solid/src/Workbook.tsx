@@ -10,6 +10,7 @@ interface WorkbookContextType {
   updateCallbacks: Map<string, () => void>;
   registerUpdateCallback: (name: string, callback: () => void) => void;
   updateAllSheets: () => void;
+  getLoadedCell: (sheetName: string, cellAddress: string) => any;
 }
 
 const WorkbookContext = createContext<WorkbookContextType>();
@@ -21,6 +22,7 @@ export function Workbook(props: {
 }) {
   const calxContext = useCalx();
   const [workbook, setWorkbook] = createSignal<any>(null);
+  let loadedData: any = null;
   const [state] = createStore<WorkbookContextType>({
     get workbook() {
       return workbook();
@@ -39,23 +41,30 @@ export function Workbook(props: {
           callback();
         }
       });
+    },
+    getLoadedCell(sheetName: string, cellAddress: string) {
+      return loadedData?.sheets?.[sheetName]?.cells?.[cellAddress];
     }
   });
 
   onMount(async () => {
-    const wb = Calx.createWorkbook();
+    if (props.dataSource) {
+      if (typeof props.dataSource === 'string') {
+        try {
+          const response = await fetch(props.dataSource);
+          loadedData = await response.json();
+        } catch (error) {
+          console.error('Failed to load data source:', error);
+        }
+      } else {
+        loadedData = props.dataSource;
+      }
+    }
+
+    const wb = loadedData ? Calx.createWorkbookFromData(loadedData) : Calx.createWorkbook();
     wb.autoCalculate = calxContext.autoCalculate;
     setWorkbook(wb);
     calxContext.workbooks.set(props.name, wb);
-
-    // Load data source if provided
-    if (props.dataSource) {
-      if (typeof props.dataSource === 'string') {
-        await wb.loadFromJSON(props.dataSource);
-      } else {
-        wb.loadData(props.dataSource);
-      }
-    }
   });
 
   onCleanup(() => {

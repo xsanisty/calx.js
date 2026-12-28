@@ -18,6 +18,7 @@ export class CalxWorkbook extends LitElement {
   `;
 
   workbook: any = null;
+  private loadedData: any = null;
   sheets = new Map();
   private calxContext: any = null;
   private updateCallbacks = new Map<string, () => void>();
@@ -43,6 +44,7 @@ export class CalxWorkbook extends LitElement {
       }
     }
 
+    this.loadedData = data;
     this.workbook = data ? Calx.createWorkbookFromData(data) : Calx.createWorkbook();
     this.workbook.autoCalculate = this.calxContext.autoCalculate;
 
@@ -73,6 +75,10 @@ export class CalxWorkbook extends LitElement {
     if (!this.workbook) return null;
     const sheet = this.workbook.getSheet(sheetName);
     return sheet ? sheet.getCellValue(cellAddress) : null;
+  }
+
+  getLoadedCell(sheetName: string, cellAddress: string) {
+    return this.loadedData?.sheets?.[sheetName]?.cells?.[cellAddress];
   }
 
   registerUpdateCallback(name: string, callback: () => void) {

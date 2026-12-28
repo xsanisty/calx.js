@@ -26,12 +26,26 @@ const workbookId = props.name
 
 // Create workbook instance
 let workbook = null
+let loadedData = null
+let resolveReady
 const sheets = reactive(new Map())
 const sheetUpdateCallbacks = reactive(new Map())
+
+function refreshSheets() {
+  sheetUpdateCallbacks.forEach(callback => callback())
+}
+
+// Update the page, and tell that the workbook is calculated
+function updateAllSheets() {
+  refreshSheets()
+  emit('calculated', workbook)
+}
 
 // Create workbook context for child components
 const workbookContext = reactive({
   workbook: null,
+  ready: new Promise(resolve => { resolveReady = resolve }),
+  getLoadedCell: (sheetName, cellAddress) => loadedData?.sheets?.[sheetName]?.cells?.[cellAddress],
   sheets,
   registerSheet: (sheetName, sheetInstance) => {
     sheets.set(sheetName, sheetInstance)
@@ -39,14 +53,8 @@ const workbookContext = reactive({
   registerUpdateCallback: (sheetName, callback) => {
     sheetUpdateCallbacks.set(sheetName, callback)
   },
-  updateAllSheets: () => {
-    // Trigger update for all registered sheets
-    sheetUpdateCallbacks.forEach((callback) => {
-      if (typeof callback === 'function') {
-        callback()
-      }
-    })
-  },
+  refreshSheets,
+  updateAllSheets,
   getCellValue: (sheetName, cellAddress) => {
     if (!workbook) return null
     const sheet = workbook.getSheet(sheetName)
@@ -84,23 +92,39 @@ onMounted(async () => {
     }
   }
 
+  loadedData = data
   workbook = data ? Calx.createWorkbookFromData(data) : Calx.createWorkbook()
   workbook.autoCalculate = calxContext.autoCalculate
 
   workbookContext.workbook = workbook
   calxContext.workbooks.set(workbookId, workbook)
 
-  // Listen for calculation events
-  workbook.dispatcher.listen('calculated', () => {
-    emit('calculated', workbook)
-  })
-
   emit('ready', workbook)
+  resolveReady(workbook)
 })
 
 onBeforeUnmount(() => {
   calxContext.workbooks.delete(workbookId)
 })
+
+// Put loaded data in the workbook, which may have the sheets and cells already
+function applyData(data) {
+  for (const [sheetName, { cells }] of Object.entries(data.sheets)) {
+    const sheet = workbook.getSheets()[sheetName] || workbook.createSheet(sheetName)
+
+    for (const [address, cellData] of Object.entries(cells)) {
+      const cell = sheet.cells[address]
+
+      if (!cell) {
+        sheet.createCell(address, cellData)
+      } else if (cellData.formula) {
+        cell.formula = cellData.formula
+      } else {
+        cell.value = cellData.value
+      }
+    }
+  }
+}
 
 // Watch for data source changes
 watch(() => props.dataSource, async (newSource) => {
@@ -109,9 +133,12 @@ watch(() => props.dataSource, async (newSource) => {
       const response = await fetch(newSource)
       const data = await response.json()
       if (workbook) {
-        workbook.loadData(data)
+        loadedData = data
+        applyData(data)
+        sheetUpdateCallbacks.forEach(callback => callback(true))
         workbook.build()
         workbook.calculate()
+        updateAllSheets()
       }
     } catch (error) {
       console.error('Failed to reload data source:', error)
@@ -121,7 +148,11 @@ watch(() => props.dataSource, async (newSource) => {
 
 defineExpose({
   workbook,
-  calculate: () => workbook?.calculate(),
+  calculate: () => {
+    if (!workbook) return
+    workbook.calculate()
+    updateAllSheets()
+  },
   build: () => workbook?.build(),
   getSheet: (name) => workbook?.getSheet(name)
 })

@@ -7,13 +7,16 @@
   export let dataSource = null;
 
   const calxContext = getContext('calx');
+  const workbookStore = writable(null);
   let workbook = null;
+  let loadedData = null;
   const sheets = writable(new Map());
   const updateCallbacks = new Map();
 
   setContext('workbook', {
-    workbook: writable(null),
+    workbook: workbookStore,
     sheets,
+    getLoadedCell: (sheetName, cellAddress) => loadedData?.sheets?.[sheetName]?.cells?.[cellAddress],
     registerSheet: (sheetName, sheet) => {
       sheets.update(s => {
         s.set(sheetName, sheet);
@@ -62,6 +65,7 @@
       }
     }
 
+    loadedData = data;
     workbook = data ? Calx.createWorkbookFromData(data) : Calx.createWorkbook();
     workbook.autoCalculate = calxContext.autoCalculate;
 
@@ -70,8 +74,7 @@
       return wb;
     });
 
-    const context = getContext('workbook');
-    context.workbook.set(workbook);
+    workbookStore.set(workbook);
   });
 
   onDestroy(() => {

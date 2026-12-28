@@ -12,19 +12,22 @@
     const workbook = workbookContext.workbook;
     workbook.subscribe(wb => {
       if (wb && !sheet) {
-        sheet = wb.createSheet(name);
+        // Use the loaded sheet if there is one
+        sheet = wb.getSheets()[name] || wb.createSheet(name);
         workbookContext.registerSheet(name, sheet);
 
         setTimeout(() => {
           processElements();
           wb.build();
           wb.calculate();
-          updateDisplays();
 
           // Register update callback for cross-sheet updates
           workbookContext.registerUpdateCallback(name, () => {
             updateDisplays();
           });
+
+          // Sheets that were there already may use this one
+          workbookContext.updateAllSheets();
         });
       }
     });
@@ -44,11 +47,24 @@
 
       if (!cellAddress) return;
 
+      const loaded = workbookContext.getLoadedCell(name, cellAddress);
+      const isInput = element.tagName === 'INPUT' || element.tagName === 'TEXTAREA';
       const cellConfig = {};
 
       if (formula) {
         cellConfig.formula = formula.startsWith('=') ? formula : '=' + formula;
-      } else if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA') {
+      } else if (loaded) {
+        // Loaded data replaces what the template has
+        if (loaded.formula) {
+          cellConfig.formula = loaded.formula;
+        } else {
+          cellConfig.value = loaded.value;
+        }
+
+        if (isInput) {
+          element.value = String(loaded.value ?? '');
+        }
+      } else if (isInput) {
         cellConfig.value = element.value;
       }
 
@@ -59,7 +75,19 @@
         cellConfig.type = dataType;
       }
 
-      const cell = sheet.createCell(cellAddress, cellConfig);
+      // Loaded cells exist already
+      let cell = sheet.cells[cellAddress];
+      if (!cell) {
+        cell = sheet.createCell(cellAddress, cellConfig);
+      } else {
+        if (cellConfig.type) cell.type = cellConfig.type;
+
+        if (cellConfig.formula) {
+          cell.formula = cellConfig.formula;
+        } else if (cellConfig.value !== undefined) {
+          cell.value = cellConfig.value;
+        }
+      }
 
       if (format) {
         cell.format = format;
@@ -106,6 +134,8 @@
         }
 
         element.textContent = displayValue;
+      } else if (cell.formula && element.type !== 'date') {
+        element.value = String(cell.value ?? '');
       } else if (element.type === 'date' && typeof cell.value === 'number') {
         const date = new Date((cell.value - 25569) * 86400 * 1000);
         element.value = date.toISOString().split('T')[0];

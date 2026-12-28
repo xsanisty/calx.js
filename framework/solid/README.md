@@ -77,7 +77,7 @@ function ShowTotal() {
 
 ## Load data
 
-`dataSource` takes an object with sheets that formulas can use. Loading from a URL does not work in this package yet, so fetch the data first.
+`dataSource` takes an object with sheets that formulas can use, or the URL of a JSON file with the same content.
 
 ```tsx
 const rates = {
@@ -94,7 +94,7 @@ const rates = {
 </Workbook>
 ```
 
-The loaded sheets must have other names than the sheets in the template. A sheet that is in both gives the error "already exists".
+Loaded data can also fill the sheets in the template. For a cell that is in both, the loaded value replaces the value in the template, but a formula in the template is kept.
 
 ## Build
 

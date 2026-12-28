@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { Calx } from '@xsanisty/calxjs';
 import { useCalxContext } from './Calx';
 
@@ -8,7 +8,9 @@ interface WorkbookContextValue {
   registerSheet: (name: string, sheet: any) => void;
   getCellValue: (sheetName: string, cellAddress: string) => any;
   setCellValue: (sheetName: string, cellAddress: string, value: any) => void;
+  getLoadedCell: (sheetName: string, cellAddress: string) => any;
   registerUpdateCallback: (name: string, callback: () => void) => void;
+  refreshSheets: () => void;
   updateAllSheets: () => void;
 }
 
@@ -39,6 +41,12 @@ export const Workbook: React.FC<WorkbookProps> = ({
 }) => {
   const calxContext = useCalxContext();
   const [workbook, setWorkbook] = useState<any>(null);
+  const loadedData = useRef<any>(null);
+
+  // Sheets keep the functions of the first render, this gives them the current handler
+  const onCalculatedRef = useRef(onCalculated);
+  onCalculatedRef.current = onCalculated;
+
   const [sheets] = useState(() => new Map());
   const [updateCallbacks] = useState(() => new Map<string, () => void>());
 
@@ -58,12 +66,9 @@ export const Workbook: React.FC<WorkbookProps> = ({
         }
       }
 
+      loadedData.current = data;
       const wb = data ? Calx.createWorkbookFromData(data) : Calx.createWorkbook();
       wb.autoCalculate = calxContext.autoCalculate;
-
-      wb.dispatcher.listen('calculated', () => {
-        onCalculated?.(wb);
-      });
 
       setWorkbook(wb);
       calxContext.workbooks.set(name, wb);
@@ -85,13 +90,21 @@ export const Workbook: React.FC<WorkbookProps> = ({
     updateCallbacks.set(name, callback);
   };
 
-  const updateAllSheets = () => {
+  const refreshSheets = () => {
     updateCallbacks.forEach((callback) => {
       if (typeof callback === 'function') {
         callback();
       }
     });
   };
+
+  const updateAllSheets = () => {
+    refreshSheets();
+    onCalculatedRef.current?.(workbook);
+  };
+
+  const getLoadedCell = (sheetName: string, cellAddress: string) =>
+    loadedData.current?.sheets?.[sheetName]?.cells?.[cellAddress];
 
   const getCellValue = (sheetName: string, cellAddress: string) => {
     if (!workbook) return null;
@@ -116,7 +129,9 @@ export const Workbook: React.FC<WorkbookProps> = ({
     registerSheet,
     getCellValue,
     setCellValue,
+    getLoadedCell,
     registerUpdateCallback,
+    refreshSheets,
     updateAllSheets
   };
 

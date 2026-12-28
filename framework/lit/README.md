@@ -88,7 +88,7 @@ document.addEventListener('calculated', event => {
 </calx-workbook>
 ```
 
-The loaded sheets must have other names than the sheets in the template. A sheet that is in both gives the error "already exists".
+Loaded data can also fill the sheets in the template. For a cell that is in both, the loaded value replaces the value in the template, but a formula in the template is kept.
 
 ## Without a bundler
 
