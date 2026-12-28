@@ -1,6 +1,7 @@
 import { Sheet } from "./Sheet";
 import { Cell } from "./Cell";
 import { CalxInterpreter } from "./Parser/Chevrotain/Interpreter";
+import type { FormulaInterpreter } from "./Parser/FormulaParser";
 import { CalxParser } from "./Parser/Chevrotain/Parser";
 import { SharedContext } from "./Parser/SharedContext";
 import * as Utility from './Utility/Utility';
@@ -16,7 +17,7 @@ import { recalculate } from "./Workbook/Recalculation";
 /**
  * Create parser instance with shared context
  */
-function createParser(context: SharedContext): CalxInterpreter {
+function createParser(context: SharedContext): FormulaInterpreter {
     const interpreter = new CalxInterpreter();
     interpreter.setContext(context);
     return interpreter;
@@ -25,7 +26,7 @@ function createParser(context: SharedContext): CalxInterpreter {
 export class Workbook {
     private _sheets : Record<string, Sheet>;
     private _functions!: Record<string, Function>;
-    private _parser : CalxInterpreter;
+    private _parser : FormulaInterpreter;
     private _dispatcher : EventDispatcher;
     private _nameManager : NameManager
     private _autoCalculate : boolean = true;
@@ -42,7 +43,7 @@ export class Workbook {
     private _circularCells: Set<string> = new Set();
 
     private constructor(
-        parser      : CalxInterpreter,
+        parser      : FormulaInterpreter,
         nameManager : NameManager,
         dispatcher  : EventDispatcher,
     ) {
@@ -97,6 +98,22 @@ export class Workbook {
 
         // Create CalxElement with this workbook instance
         this._element = new CalxElement(element, this);
+    }
+
+    /**
+     * Follow changes on the page, for example after rows were added to or removed from a form.
+     *
+     * Cells are added for new elements, and removed with their elements. The other cells are kept.
+     */
+    public update(): void {
+        if (!this._element) {
+            throw new Error(
+                "The workbook has no element to update from. Use Calx.createWorkbookFromElement() or " +
+                "workbook.mount(), or call $(element).calx('update') when using the jQuery plugin"
+            );
+        }
+
+        this._element.update();
     }
 
     /**
@@ -393,7 +410,7 @@ export class Workbook {
     /**
      * Get particular sheet in the workbook sheet registry
      */
-    public getSheet(name : string) : Sheet | void {
+    public getSheet(name : string) : Sheet {
         if (name in this._sheets) {
             return this._sheets[name];
         }

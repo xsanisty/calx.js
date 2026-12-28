@@ -1,5 +1,6 @@
 import { CalxInterpreter } from "./Calx/Parser/Chevrotain/Interpreter";
 import { CalxParser } from "./Calx/Parser/Chevrotain/Parser";
+import type { FormulaInterpreter, FormulaParser } from "./Calx/Parser/FormulaParser";
 import { Workbook } from "./Calx/Workbook";
 import { Data } from "./Calx/Workbook/Data";
 import { DateUtil } from "./Calx/Utility/DateUtil";
@@ -12,8 +13,12 @@ export { DateUtil };
 // Export enums
 export { DataType };
 
-// Export types
-export type { Data };
+// Export types, sheets and cells are created with workbook.createSheet() and sheet.createCell()
+export type { Data, CellData, NameData } from "./Calx/Workbook/Data";
+export type { Sheet } from "./Calx/Sheet";
+export type { Cell } from "./Calx/Cell";
+export type { Range } from "./Calx/Range";
+export type { FormatterInterface } from "./Calx/Cell/Formatter";
 
 // Export classes
 export { CalxElement, Workbook };
@@ -52,11 +57,11 @@ export class Calx {
         return Workbook.createFromElement(element, data);
     }
 
-    static createParser() {
+    static createParser(): FormulaParser {
         return new CalxParser();
     }
 
-    static createInterpreter() {
+    static createInterpreter(): FormulaInterpreter {
         return new CalxInterpreter();
     }
 

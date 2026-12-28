@@ -1,3 +1,4 @@
+import type { DataType } from "../Cell/DataType";
 import { Cell } from "../Cell";
 import { Sheet } from "../Sheet";
 import { EventDispatcher } from "../Utility/EventDispatcher";
@@ -51,10 +52,11 @@ export class CellRegistry {
             throw new Error(`Cell ${address} already exists`);
         }
 
-        const cell = existing ?? new Cell(address, this.sheet, data.type);
+        const type = data.type as DataType | undefined;
+        const cell = existing ?? new Cell(address, this.sheet, type);
 
-        if (existing && data.type) {
-            existing.type = data.type;
+        if (existing && type) {
+            existing.type = type;
         }
 
         // Register the cell first, setting the value may trigger calculation that looks it up

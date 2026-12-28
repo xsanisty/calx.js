@@ -21,6 +21,6 @@ export type CellData = {
     formula?: string;
     value?: any;
     format?: string;
-    type?: DataType;
+    type?: DataType | `${DataType}`; // DataType.TEXT or 'text'
     formatter?: Function;
 };

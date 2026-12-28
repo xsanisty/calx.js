@@ -1,0 +1,12 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "rootDir": "./src",
+        "outDir": "./dist/types",
+        "allowJs": false,
+        "declaration": true,
+        "emitDeclarationOnly": true
+    },
+    "files": ["src/Calx.ts", "src/jquery.calx.ts"],
+    "exclude": []
+}

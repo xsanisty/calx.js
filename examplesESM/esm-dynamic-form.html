@@ -14,26 +14,35 @@
         <p class="intro">Add and remove rows. Call <code>update()</code> after each change to add and remove cells.</p>
 
         <form id="invoice">
-            <div id="items-container"></div>
-
-            <button type="button" class="btn" onclick="addRow()">Add item</button>
-
-            <div class="result">
-                <div class="form-group">
-                    <label>Subtotal:</label>
-                    <span data-cell="T1" data-formula="=SUM(A1:A100)" data-format="currency"></span>
-                </div>
-
-                <div class="form-group">
-                    <label>Tax (8%):</label>
-                    <span data-cell="T2" data-formula="=T1*0.08" data-format="currency"></span>
-                </div>
-
-                <div class="form-group">
-                    <label>Total:</label>
-                    <span data-cell="T3" data-formula="=T1+T2" data-format="currency"></span>
-                </div>
-            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>Price</th>
+                        <th>Quantity</th>
+                        <th>Amount</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="items"></tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="5"><button type="button" class="btn" id="add-row">Add item</button></td>
+                    </tr>
+                    <tr>
+                        <td colspan="3">Subtotal</td>
+                        <td colspan="2"><span class="output" data-cell="D101" data-formula="SUM(D1:D100)" data-format="currency"></span></td>
+                    </tr>
+                    <tr>
+                        <td colspan="3">Tax (8%)</td>
+                        <td colspan="2"><span class="output" data-cell="D102" data-formula="D101*0.08" data-format="currency"></span></td>
+                    </tr>
+                    <tr class="total-row">
+                        <td colspan="3">Total</td>
+                        <td colspan="2"><span class="output" data-cell="D103" data-formula="D101+D102" data-format="currency"></span></td>
+                    </tr>
+                </tfoot>
+            </table>
         </form>
     </main>
 
@@ -41,56 +50,39 @@
         import { Calx } from '../dist/calx.esm.js';
 
         const workbook = Calx.createWorkbookFromElement('invoice');
-        let rowCount = 0;
+        const items = document.getElementById('items');
+        let row = 0;
 
-        window.addRow = function() {
-            rowCount++;
-            const container = document.getElementById('items-container');
-            const rowDiv = document.createElement('div');
-            rowDiv.className = 'row-item';
-            rowDiv.id = 'row-' + rowCount;
-            rowDiv.innerHTML = `
-                <div class="form-group">
-                    <label>Item ${rowCount}:</label>
-                    <input type="text" placeholder="Item name">
-                </div>
-                <div class="form-group">
-                    <label>Price:</label>
-                    <input type="number" data-cell="P${rowCount}" value="0" step="0.01">
-                </div>
-                <div class="form-group">
-                    <label>Quantity:</label>
-                    <input type="number" data-cell="Q${rowCount}" value="1">
-                </div>
-                <div class="form-group">
-                    <label>Amount:</label>
-                    <span data-cell="A${rowCount}" data-formula="=P${rowCount}*Q${rowCount}" data-format="currency"></span>
-                </div>
-                <div>
-                    <button type="button" class="btn" onclick="removeRow(${rowCount})">Remove</button>
-                </div>
-            `;
-            container.appendChild(rowDiv);
+        function addRow(name = '', price = 0, quantity = 1) {
+            row++;
+            items.insertAdjacentHTML('beforeend', `
+                <tr>
+                    <td><input type="text" data-cell="A${row}" data-type="text" value="${name}" placeholder="Item name"></td>
+                    <td><input type="number" data-cell="B${row}" value="${price}" min="0" step="0.01"></td>
+                    <td><input type="number" data-cell="C${row}" value="${quantity}" min="1"></td>
+                    <td><span class="output" data-cell="D${row}" data-formula="B${row}*C${row}" data-format="currency"></span></td>
+                    <td><button type="button" class="btn remove">Remove</button></td>
+                </tr>
+            `);
 
             // Add the new cells to the sheet, and follow the references again
-            workbook.getElement().update();
-        };
+            workbook.update();
+        }
 
-        window.removeRow = function(id) {
-            const row = document.getElementById('row-' + id);
-            if (row) {
-                row.remove();
+        document.getElementById('add-row').addEventListener('click', () => addRow());
 
-                // Remove the cells of this row
-                workbook.getElement().update();
-            }
-        };
+        items.addEventListener('click', event => {
+            if (!event.target.matches('.remove')) return;
 
-        // Initialize
-        addRow(); // Add first row
-        addRow(); // Add second row
+            event.target.closest('tr').remove();
 
-        console.log('Dynamic form initialized!', workbook);
+            // Remove the cells of this row
+            workbook.update();
+        });
+
+        addRow('Notebook', 4.5, 10);
+        addRow('Desk lamp', 39.99, 2);
+        addRow('Office chair', 189, 1);
     </script>
 </body>
 </html>

@@ -13,7 +13,7 @@ import { SheetElements, rebuildDependencies } from './Calx/Workbook/SheetElement
 import { FormatterInterface } from './Calx/Cell/Formatter';
 import { isDateInput, toDateInputValue } from './Calx/Utility/DateInput';
 
-interface JQueryCalxOptions {
+export interface JQueryCalxOptions {
     data?: Record<string, SheetData | CellConfig>;
     autoCalculate?: boolean;
     variables?: Record<string, string>;
@@ -30,14 +30,31 @@ interface CellConfig {
     value?: any;
     formula?: string;
     format?: string;
-    type?: DataType;
+    type?: DataType | `${DataType}`;
     styleFormatter?: StyleFormatterFunction;
 }
 
 type StyleFormatterFunction = (value: any, $element: any) => Record<string, string> | void;
 
-interface JQuery {
-    calx(options?: JQueryCalxOptions | string, ...args: any[]): any;
+export interface JQueryCalxStatic {
+    registerFormatter(name: string, formatter: FormatterInterface): void;
+    registerFunction(name: string, func: Function): void;
+    registerStyleFormatter(name: string, formatter: StyleFormatterFunction): void;
+    getFormatter(name: string): FormatterInterface | undefined;
+}
+
+declare global {
+    // Has to match the declaration in @types/jquery
+    interface JQuery<TElement = HTMLElement> {
+        /** Set up the elements */
+        calx(options?: JQueryCalxOptions): this;
+        /** Call a method, for example calx('getCellValue', 'A1') */
+        calx(method: string, ...args: any[]): any;
+    }
+
+    interface JQueryStatic {
+        calx: JQueryCalxStatic;
+    }
 }
 
 // Provided by the page
@@ -502,7 +519,7 @@ declare const $: any;
             cell.setFormat(config.format);
         }
         if (config.type) {
-            cell.type = config.type;
+            cell.type = config.type as DataType;
         }
     }
 

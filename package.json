@@ -10,9 +10,25 @@
       "import": "./dist/calx.mjs",
       "require": "./dist/index.js"
     },
-    "./jquery": "./dist/jquery.calx.js",
-    "./thin": "./dist/calx.thin.js",
-    "./jquery-thin": "./dist/jquery.calx.thin.js"
+    "./jquery": {
+      "types": "./dist/types/jquery.calx.d.ts",
+      "default": "./dist/jquery.calx.js"
+    },
+    "./thin": {
+      "types": "./dist/calx.thin.d.ts",
+      "default": "./dist/calx.thin.js"
+    },
+    "./jquery-thin": {
+      "types": "./dist/types/jquery.calx.d.ts",
+      "default": "./dist/jquery.calx.thin.js"
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "jquery": ["./dist/types/jquery.calx.d.ts"],
+      "thin": ["./dist/calx.thin.d.ts"],
+      "jquery-thin": ["./dist/types/jquery.calx.d.ts"]
+    }
   },
   "files": [
     "dist/index.js",
@@ -21,7 +37,9 @@
     "dist/jquery.calx.js",
     "dist/calx.thin.js",
     "dist/jquery.calx.thin.js",
-    "dist/index.d.ts"
+    "dist/index.d.ts",
+    "dist/calx.thin.d.ts",
+    "dist/types"
   ],
   "dependencies": {
     "@formulajs/formulajs": "^3.1.1",
@@ -42,13 +60,14 @@
   },
   "scripts": {
     "build": "webpack && webpack --config webpack.jquery.config.js",
-    "build:all": "npm run build && npm run build:esm && npm run build:thin",
+    "build:all": "npm run build && npm run build:esm && npm run build:thin && npm run build:types",
     "build:core": "webpack",
     "build:esm": "webpack --config webpack.esm.config.js",
     "build:jquery": "webpack --config webpack.jquery.config.js",
     "build:thin": "webpack --config webpack.thin.config.js && webpack --config webpack.jquery.thin.config.js",
     "build:thin-core": "webpack --config webpack.thin.config.js",
     "build:thin-jquery": "webpack --config webpack.jquery.thin.config.js",
+    "build:types": "tsc -p tsconfig.types.json && node scripts/group-type-members.js",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",

@@ -20,9 +20,9 @@ const bindings: Record<string, () => { workbook: any, update: () => void }> = {
         const $sheets = $('#page > div').calx();
         return { workbook: $sheets.calx('getWorkbook'), update: () => $sheets.calx('update') };
     },
-    CalxElement: () => {
+    'workbook.update()': () => {
         const workbook: any = Calx.createWorkbookFromElement('page');
-        return { workbook, update: () => workbook.getElement().update() };
+        return { workbook, update: () => workbook.update() };
     }
 };
 
@@ -201,13 +201,17 @@ test('CalxElement: sheets are added and removed with their elements', () => {
     document.body.innerHTML = '<div id="page"><div data-sheet="One"><input data-cell="A1" value="1"></div></div>';
     const workbook: any = Calx.createWorkbookFromElement('page');
     add('<div data-sheet="Two" id="Two"><b data-cell="A1" data-formula="One!A1*5"></b></div>', '#page');
-    workbook.getElement().update();
+    workbook.update();
     expect(cellOf('A1', 'Two').textContent).toBe('5');
 
     type(find('[data-sheet=One] input'), '2');
     expect(cellOf('A1', 'Two').textContent).toBe('10');
 
     find('#Two').remove();
-    workbook.getElement().update();
+    workbook.update();
     expect(workbook.getSheet('Two').getCellIfExists('A1')).toBeNull();
+});
+
+test('workbook.update() explains what to do without an element', () => {
+    expect(() => Calx.createWorkbook().update()).toThrow('no element to update from');
 });
