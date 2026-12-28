@@ -58,8 +58,8 @@ const Concat = createToken({
 
 const FunctionName = createToken({
     name: "FunctionName",
-    pattern: /[A-Za-z]+(?=\()/i,  // Added 'i' flag for case insensitive
-    longer_alt: CellRef  // In case the pattern matches a cell reference
+    // Names like LOG10 look like a cell, the bracket tells them apart. Other tokens exist for the excluded names
+    pattern: /(?!(?:IF|IFERROR|IFS|SWITCH|TRUE|FALSE|NULL)\()[A-Z_][A-Z0-9_]*(?=\()/i
 });
 
 const WhiteSpace = createToken({ name: "WhiteSpace", pattern: /\s+/, group: Lexer.SKIPPED });
@@ -154,6 +154,8 @@ export const allTokens = [
     LParen, RParen, LCurly, RCurly,
     Comma, ArrayRowSep, // Single instance of ArrayRowSep
 
+    FunctionName,   // Before references, needs an opening bracket after the name
+
     // References and ranges (order important for matching)
     SheetName,      // Include SheetName token here
     ColumnRange,    // Try column range first
@@ -171,7 +173,6 @@ export const allTokens = [
     // Functions and keywords
     IfFunction, IfErrorFunction, IfsFunction, SwitchFunction,
     TrueKeyword, FalseKeyword, NullKeyword,
-    FunctionName,
 
     // References and variables
     Variable
