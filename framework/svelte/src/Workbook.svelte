@@ -1,6 +1,7 @@
 <script>
   import { getContext, setContext, onMount, onDestroy } from 'svelte';
   import { writable } from 'svelte/store';
+  import { Calx } from '@xsanisty/calxjs';
 
   export let name = 'default';
   export let dataSource = null;
@@ -47,12 +48,6 @@
   });
 
   onMount(async () => {
-    const Calx = window.Calx;
-    if (!Calx) {
-      console.error('CalxJS library not found');
-      return;
-    }
-
     let data = null;
     if (dataSource) {
       if (typeof dataSource === 'string') {

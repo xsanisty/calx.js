@@ -1,4 +1,5 @@
 import { onMount, onCleanup, JSX, createSignal } from 'solid-js';
+import { Calx } from '@xsanisty/calxjs';
 import { useWorkbook } from './Workbook';
 
 export function Sheet(props: {
@@ -48,7 +49,7 @@ export function Sheet(props: {
 
   function processElements(container: HTMLElement, sheet: any) {
     const elements = container.querySelectorAll('[data-cell]');
-    const DataType = (window as any).Calx?.DataType || {};
+    const DataType = Calx.DataType as any;
 
     elements.forEach((element: Element) => {
       const cellAddress = element.getAttribute('data-cell');

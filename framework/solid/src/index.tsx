@@ -1,3 +1,3 @@
-export { CalxProvider as Calx } from './CalxContext';
-export { Workbook } from './Workbook';
+export { CalxProvider as Calx, useCalx } from './CalxContext';
+export { Workbook, useWorkbook } from './Workbook';
 export { Sheet } from './Sheet';

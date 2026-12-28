@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { Calx } from '@xsanisty/calxjs';
 import { useCalxContext } from './Calx';
 
 interface WorkbookContextValue {
@@ -43,12 +44,6 @@ export const Workbook: React.FC<WorkbookProps> = ({
 
   useEffect(() => {
     const initWorkbook = async () => {
-      const Calx = (window as any).Calx;
-      if (!Calx) {
-        console.error('CalxJS library not found');
-        return;
-      }
-
       let data = null;
       if (dataSource) {
         if (typeof dataSource === 'string') {

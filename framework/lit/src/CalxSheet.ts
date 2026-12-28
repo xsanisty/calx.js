@@ -1,5 +1,6 @@
 import { LitElement, html, css } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { Calx } from '@xsanisty/calxjs';
 
 @customElement('calx-sheet')
 export class CalxSheet extends LitElement {
@@ -92,7 +93,7 @@ export class CalxSheet extends LitElement {
   private processElements() {
     // Get all elements with data-cell in light DOM
     const elements = this.querySelectorAll('[data-cell]');
-    const DataType = (window as any).Calx?.DataType || {};
+    const DataType = Calx.DataType as any;
 
     elements.forEach((element: Element) => {
       const cellAddress = element.getAttribute('data-cell');

@@ -1,5 +1,6 @@
 import { LitElement, html, css } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { Calx } from '@xsanisty/calxjs';
 
 @customElement('calx-workbook')
 export class CalxWorkbook extends LitElement {
@@ -23,13 +24,6 @@ export class CalxWorkbook extends LitElement {
 
   async connectedCallback() {
     super.connectedCallback();
-
-    // Get Calx from global scope
-    const Calx = (window as any).Calx;
-    if (!Calx) {
-      console.error('CalxJS library not found. Make sure to load it before the components.');
-      return;
-    }
 
     // Get parent context
     this.calxContext = this.closest('calx-container');

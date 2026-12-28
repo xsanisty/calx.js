@@ -1,199 +1,156 @@
-# CalxJS Vue Components
+# Calx.js for Vue
 
-Vue 3 components for CalxJS spreadsheet engine with declarative template syntax.
+Vue 3 components for [Calx.js](../../readme.md).
 
-## Installation
+## Install
 
 ```bash
-npm install @xsanisty/calxjs @xsanisty/calxjs-vue
+npm install @xsanisty/calxjs @xsanisty/calxjs-vue vue
 ```
+
+The packages are not on npm yet. Until they are, [build them from this repository](../README.md#build-and-run-the-samples).
 
 ## Usage
 
-### Register Components
+```vue
+<script setup>
+import { Calx, Workbook, Sheet } from '@xsanisty/calxjs-vue';
+</script>
+
+<template>
+  <Calx>
+    <Workbook name="shop">
+      <Sheet name="Order">
+        <input data-cell="A1" type="number" value="99.99" />
+        <input data-cell="A2" type="number" value="2" />
+        <span data-cell="A3" data-formula="A1*A2" data-format="currency"></span>
+      </Sheet>
+    </Workbook>
+  </Calx>
+</template>
+```
+
+To register the components for the whole app, use the plugin. The names are then `Calx`, `CalxWorkbook` and `CalxSheet`:
 
 ```javascript
-import { createApp } from 'vue'
-import CalxVue from '@xsanisty/calxjs-vue'
-import App from './App.vue'
+import CalxVue from '@xsanisty/calxjs-vue';
 
-const app = createApp(App)
-app.use(CalxVue)
-app.mount('#app')
+createApp(App).use(CalxVue).mount('#app');
 ```
 
-### Basic Example
+## Components
 
-```vue
-<template>
-  <Calx :auto-calculate="true">
-    <Workbook name="main">
-      <Sheet name="Calculator">
-        <div>
-          <input data-cell="A1" type="number" value="10" />
-          <input data-cell="B1" type="number" value="20" />
-          <span data-cell="C1" data-formula="A1+B1"></span>
-        </div>
-      </Sheet>
-    </Workbook>
-  </Calx>
-</template>
-```
+**`<Calx>`** holds the workbooks.
 
-## Component API
+- `autoCalculate`: recalculate when a value changes. Default `true`.
 
-### `<Calx>`
+**`<Workbook>`** holds the sheets. Formulas can use any sheet in the same workbook.
 
-Root component that provides CalxJS context to child components.
+- `name`: default `'default'`.
+- `dataSource`: sheets to load, see [Load data](#load-data).
+- `@ready`: the workbook is created. Receives the workbook. The sheets are not there yet.
+- Methods, through a template ref: `calculate()`, `build()` and `getSheet(name)`.
 
-**Props:**
-- `autoCalculate` (Boolean, default: `true`) - Automatically calculate formulas on value changes
+**`<Sheet>`** holds the cells.
 
-### `<Workbook>`
+- `name`: required, and unique on the page.
+- `@ready`: the cells are created and calculated. Receives the sheet.
+- `@calculated`: the page is updated after a change.
 
-Container for sheets and data management.
+## Cells
 
-**Props:**
-- `name` (String, required) - Unique workbook identifier
-- `dataSource` (String | Object) - JSON data source URL or object
-
-**Events:**
-- `@ready` - Emitted when workbook is initialized
-- `@calculated` - Emitted after calculation
-
-**Methods (via ref):**
-- `calculate()` - Manually trigger calculation
-- `build()` - Rebuild dependency tree
-- `getSheet(name)` - Get sheet instance
-
-### `<Sheet>`
-
-Container for cells and formulas.
-
-**Props:**
-- `name` (String, required) - Sheet name
-
-**Events:**
-- `@ready` - Emitted when sheet is initialized
-- `@calculated` - Emitted after calculation
-
-## Cell Attributes
-
-### `data-cell`
-Cell address (e.g., "A1", "B2")
-
-### `data-formula`
-Formula expression (with or without leading `=`)
+Any element with `data-cell` inside a sheet is a cell. Inputs and textareas set values, other elements show results.
 
 ```html
-<span data-cell="C1" data-formula="A1+B1"></span>
-<span data-cell="D1" data-formula="SUM(A1:A10)"></span>
+<input data-cell="A1" type="date" value="2024-01-15" />
+<input data-cell="A2" type="number" value="30" />
+<span data-cell="A3" data-formula="A1+A2" data-format="date"></span>
 ```
 
-### `data-type`
-Cell data type: `number`, `text`, `date`, `boolean`
+The attributes are the same in all frameworks, see [Cell attributes](../README.md#cell-attributes).
 
-```html
-<input data-cell="A1" data-type="number" />
-<input data-cell="B1" data-type="date" type="date" />
-```
-
-### `data-format`
-Display format: `currency`, `percentage`, `date`
-
-```html
-<span data-cell="C1" data-formula="A1*B1" data-format="currency"></span>
-<span data-cell="D1" data-formula="A1/B1" data-format="percentage"></span>
-```
-
-## Advanced Examples
-
-### Shopping Cart
+## Read values
 
 ```vue
-<template>
-  <Calx>
-    <Workbook name="cart">
-      <Sheet name="Items">
-        <div class="cart">
-          <input data-cell="A1" placeholder="Product" />
-          <input data-cell="B1" type="number" placeholder="Price" />
-          <input data-cell="C1" type="number" placeholder="Quantity" />
-          <span data-cell="D1" data-formula="B1*C1" data-format="currency"></span>
-        </div>
-        <div class="total">
-          Total: <span data-cell="E1" data-formula="SUM(D1:D10)" data-format="currency"></span>
-        </div>
-      </Sheet>
-    </Workbook>
-  </Calx>
-</template>
-```
-
-### With External Data Source
-
-```vue
-<template>
-  <Calx>
-    <Workbook name="reports" data-source="/api/data.json">
-      <Sheet name="Summary">
-        <!-- Cells will be populated from data source -->
-      </Sheet>
-    </Workbook>
-  </Calx>
-</template>
-```
-
-### Programmatic Access
-
-```vue
-<template>
-  <Calx>
-    <Workbook ref="workbookRef" name="main" @ready="onReady">
-      <Sheet name="Sheet1">
-        <input data-cell="A1" />
-        <span data-cell="B1" data-formula="A1*100"></span>
-      </Sheet>
-    </Workbook>
-  </Calx>
-</template>
-
 <script setup>
-import { ref } from 'vue'
+import { ref } from 'vue';
+import { Calx, Workbook, Sheet } from '@xsanisty/calxjs-vue';
 
-const workbookRef = ref(null)
+const workbook = ref(null);
 
-function onReady(workbook) {
-  console.log('Workbook ready:', workbook)
+function showTotal() {
+  alert(workbook.value.getSheet('Order').getCellValue('A3'));
 }
+</script>
 
-function manualCalculate() {
-  workbookRef.value?.calculate()
-}
+<template>
+  <Calx>
+    <Workbook ref="workbook" name="shop">
+      <Sheet name="Order">
+        <input data-cell="A1" type="number" value="99.99" />
+        <input data-cell="A2" type="number" value="2" />
+        <span data-cell="A3" data-formula="A1*A2" data-format="currency"></span>
+      </Sheet>
+    </Workbook>
+  </Calx>
+  <button @click="showTotal">Show total</button>
+</template>
+```
 
-function getValue() {
-  const sheet = workbookRef.value?.getSheet('Sheet1')
-  const value = sheet?.getCellValue('B1')
-  console.log('B1 value:', value)
-}
+## Load data
+
+`dataSource` takes an object with sheets that formulas can use. Loading from a URL does not work in this package yet, so fetch the data first.
+
+```vue
+<script setup>
+import { Calx, Workbook, Sheet } from '@xsanisty/calxjs-vue';
+
+const rates = {
+  sheets: {
+    Rates: { cells: { A1: { value: 0.08 } } }
+  }
+};
+</script>
+
+<template>
+  <Calx>
+    <Workbook name="shop" :data-source="rates">
+      <Sheet name="Order">
+        <input data-cell="A1" type="number" value="100" />
+        <span data-cell="A2" data-formula="A1*Rates!A1" data-format="currency"></span>
+      </Sheet>
+    </Workbook>
+  </Calx>
+</template>
+```
+
+The loaded sheets must have other names than the sheets in the template. A sheet that is in both gives the error "already exists".
+
+## Without a bundler
+
+Load Vue, Calx.js and the UMD build with script tags:
+
+```html
+<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+<script src="path/to/calxjs/dist/index.js"></script>
+<script src="path/to/calxjs-vue/dist/index.umd.js"></script>
+<script>
+  Vue.createApp({ /* ... */ }).use(CalxVue.default).mount('#app');
 </script>
 ```
 
-## Features
+In a template written in the HTML page, use `<calx>`, `<calx-workbook>` and `<calx-sheet>`.
 
-✅ **Reactive** - Automatic updates on input changes
-✅ **Declarative** - Template-based API
-✅ **Type Safe** - Full TypeScript support
-✅ **Excel Compatible** - 400+ Excel functions
-✅ **Date Support** - UTC date handling
-✅ **Formatting** - Currency, percentage, date formats
-✅ **External Data** - Load from JSON files or APIs
+## Build
 
-## Browser Support
+```bash
+cd framework/vue
+npm install
+npm run build          # the package, in dist/
+npm run build:example  # the sample app
+```
 
-- Vue 3.0+
-- Modern browsers (Chrome, Firefox, Safari, Edge)
-- IE11 not supported
+The sample is [examples/basic.html](examples/basic.html). Open it through a web server that serves the root of the repository.
 
 ## License
 

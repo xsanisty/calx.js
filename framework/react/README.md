@@ -1,247 +1,116 @@
-# CalxJS React Components
+# Calx.js for React
 
-React components for the CalxJS spreadsheet engine.
+React 18 components for [Calx.js](../../readme.md).
 
-## Installation
+## Install
 
 ```bash
-npm install @xsanisty/calxjs-react @xsanisty/calxjs react
+npm install @xsanisty/calxjs @xsanisty/calxjs-react react
 ```
+
+The packages are not on npm yet. Until they are, [build them from this repository](../README.md#build-and-run-the-samples).
 
 ## Usage
 
-### Import Components
-
 ```jsx
 import { Calx, Workbook, Sheet } from '@xsanisty/calxjs-react';
-```
 
-### Basic Example
-
-```jsx
-import React from 'react';
-import { Calx, Workbook, Sheet } from '@xsanisty/calxjs-react';
-
-function App() {
+export function Order() {
   return (
-    <Calx autoCalculate>
-      <Workbook name="main">
-        <Sheet name="Calculator">
-          <label>Price: <input data-cell="A1" type="number" defaultValue="100" /></label>
-          <label>Quantity: <input data-cell="A2" type="number" defaultValue="5" /></label>
-          <p>Total: <span data-cell="A3" data-formula="A1*A2" data-format="currency"></span></p>
+    <Calx>
+      <Workbook name="shop">
+        <Sheet name="Order">
+          <input data-cell="A1" type="number" defaultValue="99.99" />
+          <input data-cell="A2" type="number" defaultValue="2" />
+          <span data-cell="A3" data-formula="A1*A2" data-format="currency" />
         </Sheet>
       </Workbook>
     </Calx>
   );
 }
 ```
+
+Use `defaultValue`, not `value`. Calx.js reads the inputs itself, and React blocks typing in an input that has `value` without `onChange`.
 
 ## Components
 
-### `<Calx>`
+**`<Calx>`** holds the workbooks.
 
-Root component that manages the CalxJS context.
+- `autoCalculate`: recalculate when a value changes. Default `true`.
 
-**Props:**
-- `autoCalculate` (boolean): Enable automatic calculation on changes (default: `true`)
-- `children` (ReactNode): Child components
+**`<Workbook>`** holds the sheets. Formulas can use any sheet in the same workbook.
 
-**Example:**
+- `name`: default `'default'`.
+- `dataSource`: sheets to load, see [Load data](#load-data).
+- `onReady(workbook)`: the workbook is created. The sheets are not there yet.
+
+**`<Sheet>`** holds the cells.
+
+- `name`: required.
+- `onReady(sheet)`: the cells are created and calculated.
+- `onCalculated(sheet)`: the page is updated after someone changed an input.
+
+## Cells
+
+Any element with `data-cell` inside a sheet is a cell. Inputs and textareas set values, other elements show results.
+
 ```jsx
-<Calx autoCalculate>
-  {/* workbooks go here */}
-</Calx>
+<input data-cell="A1" type="date" defaultValue="2024-01-15" />
+<input data-cell="A2" type="number" defaultValue="30" />
+<span data-cell="A3" data-formula="A1+A2" data-format="date" />
 ```
 
-### `<Workbook>`
+The attributes are the same in all frameworks, see [Cell attributes](../README.md#cell-attributes).
 
-Manages a CalxJS workbook instance.
+## Read values
 
-**Props:**
-- `name` (string): Unique workbook identifier (default: `'default'`)
-- `dataSource` (string | object): URL or object to load initial data from
-- `onCalculated` (function): Callback fired after calculations complete
-- `onReady` (function): Callback fired when workbook is initialized
-- `children` (ReactNode): Child components
-
-**Example:**
 ```jsx
-<Workbook
-  name="main"
-  dataSource="/api/data.json"
-  onReady={(wb) => console.log('Workbook ready', wb)}
-  onCalculated={(wb) => console.log('Calculated', wb)}
->
-  {/* sheets go here */}
+<Sheet name="Order" onCalculated={sheet => setTotal(sheet.getCellValue('A3'))}>
+```
+
+## Load data
+
+`dataSource` takes an object with sheets that formulas can use, or the URL of a JSON file with the same content.
+
+```jsx
+const rates = {
+  sheets: {
+    Rates: { cells: { A1: { value: 0.08 } } }
+  }
+};
+
+<Workbook name="shop" dataSource={rates}>
+  <Sheet name="Order">
+    <input data-cell="A1" type="number" defaultValue="100" />
+    <span data-cell="A2" data-formula="A1*Rates!A1" data-format="currency" />
+  </Sheet>
 </Workbook>
 ```
 
-### `<Sheet>`
+The loaded sheets must have other names than the sheets in the template. A sheet that is in both gives the error "already exists".
 
-Represents a worksheet within a workbook.
+## Without a bundler
 
-**Props:**
-- `name` (string, required): Sheet name
-- `onCalculated` (function): Callback fired after sheet calculations complete
-- `onReady` (function): Callback fired when sheet is initialized
-- `children` (ReactNode): HTML elements with data-cell attributes
+Load React, Calx.js and the UMD build with script tags. The components are in `CalxReact`:
 
-**Example:**
-```jsx
-<Sheet
-  name="Sheet1"
-  onReady={(sheet) => console.log('Sheet ready', sheet)}
-  onCalculated={(sheet) => console.log('Sheet calculated', sheet)}
->
-  {/* HTML with data-cell elements */}
-</Sheet>
+```html
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="path/to/calxjs/dist/index.js"></script>
+<script src="path/to/calxjs-react/dist/index.umd.js"></script>
 ```
 
-## Cell Attributes
+The sample page works this way.
 
-Elements with these data attributes become CalxJS cells:
+## Build
 
-### `data-cell`
-Cell address (e.g., "A1", "B5")
-
-### `data-formula`
-Formula to calculate (with or without leading `=`)
-
-### `data-type`
-Data type: `number`, `text`, `date`, `boolean`
-
-### `data-format`
-Display format: `currency`, `percentage`, `date`, or custom format
-
-## Examples
-
-### Shopping Cart
-
-```jsx
-import React from 'react';
-import { Calx, Workbook, Sheet } from '@xsanisty/calxjs-react';
-
-function ShoppingCart() {
-  return (
-    <Calx autoCalculate>
-      <Workbook name="cart">
-        <Sheet name="Items">
-          <div>
-            <label>Price: <input data-cell="A1" type="number" defaultValue="99.99" /></label>
-            <label>Qty: <input data-cell="A2" type="number" defaultValue="2" /></label>
-            <label>Tax Rate: <input data-cell="A3" type="number" defaultValue="0.08" /></label>
-          </div>
-          <div>
-            <p>Subtotal: <span data-cell="B1" data-formula="A1*A2" data-format="currency"></span></p>
-            <p>Tax: <span data-cell="B2" data-formula="B1*A3" data-format="currency"></span></p>
-            <p>Total: <span data-cell="B3" data-formula="B1+B2" data-format="currency"></span></p>
-          </div>
-        </Sheet>
-      </Workbook>
-    </Calx>
-  );
-}
+```bash
+cd framework/react
+npm install
+npm run build          # the package, in dist/
 ```
 
-### Date Calculations
-
-```jsx
-function DateCalculator() {
-  return (
-    <Calx autoCalculate>
-      <Workbook name="dates">
-        <Sheet name="Timeline">
-          <label>Start: <input data-cell="A1" type="date" defaultValue="2024-01-01" data-type="date" /></label>
-          <label>Days: <input data-cell="A2" type="number" defaultValue="30" /></label>
-          <p>End Date: <span data-cell="A3" data-formula="A1+A2" data-format="date"></span></p>
-        </Sheet>
-      </Workbook>
-    </Calx>
-  );
-}
-```
-
-### Statistics
-
-```jsx
-function Statistics() {
-  return (
-    <Calx autoCalculate>
-      <Workbook name="stats">
-        <Sheet name="Data">
-          <div>
-            <input data-cell="A1" type="number" defaultValue="10" />
-            <input data-cell="A2" type="number" defaultValue="20" />
-            <input data-cell="A3" type="number" defaultValue="30" />
-            <input data-cell="A4" type="number" defaultValue="40" />
-            <input data-cell="A5" type="number" defaultValue="50" />
-          </div>
-          <div>
-            <p>Sum: <span data-cell="B1" data-formula="SUM(A1:A5)"></span></p>
-            <p>Average: <span data-cell="B2" data-formula="AVERAGE(A1:A5)"></span></p>
-            <p>Max: <span data-cell="B3" data-formula="MAX(A1:A5)"></span></p>
-            <p>Min: <span data-cell="B4" data-formula="MIN(A1:A5)"></span></p>
-          </div>
-        </Sheet>
-      </Workbook>
-    </Calx>
-  );
-}
-```
-
-## With JSX
-
-```jsx
-function Calculator() {
-  return (
-    <Calx autoCalculate>
-      <Workbook name="main">
-        <Sheet name="Calculator">
-          <div className="calculator">
-            <h2>Simple Calculator</h2>
-            <div>
-              <label>
-                Value A:
-                <input data-cell="A1" type="number" defaultValue="10" />
-              </label>
-            </div>
-            <div>
-              <label>
-                Value B:
-                <input data-cell="B1" type="number" defaultValue="20" />
-              </label>
-            </div>
-            <div>
-              <p>Sum: <span data-cell="C1" data-formula="A1+B1"></span></p>
-              <p>Product: <span data-cell="D1" data-formula="A1*B1"></span></p>
-              <p>Average: <span data-cell="E1" data-formula="AVERAGE(A1,B1)"></span></p>
-            </div>
-          </div>
-        </Sheet>
-      </Workbook>
-    </Calx>
-  );
-}
-```
-
-## Features
-
-✅ **React Hooks** - Built with modern React hooks (useState, useEffect, useContext)
-✅ **TypeScript** - Full type safety with TypeScript definitions
-✅ **Context API** - Uses React Context for component communication
-✅ **Reactive** - Automatically updates when inputs change
-✅ **Excel Formulas** - 400+ functions via FormulaJS
-✅ **Formatting** - Currency, percentage, date formatting
-✅ **Data Loading** - Load initial data from JSON/APIs
-✅ **Event Callbacks** - onReady and onCalculated events
-
-## Browser Support
-
-Works in all modern browsers that support React 18+:
-- Chrome/Edge 90+
-- Firefox 88+
-- Safari 14+
+The sample is [examples/basic.html](examples/basic.html). Open it through a web server that serves the root of the repository.
 
 ## License
 

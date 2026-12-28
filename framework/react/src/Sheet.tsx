@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, ReactNode } from 'react';
+import { Calx } from '@xsanisty/calxjs';
 import { useWorkbookContext } from './Workbook';
 
 interface SheetProps {
@@ -59,7 +60,7 @@ export const Sheet: React.FC<SheetProps> = ({ name, onCalculated, onReady, child
 
   const processElements = (container: HTMLElement, sheet: any) => {
     const elements = container.querySelectorAll('[data-cell]');
-    const DataType = (window as any).Calx?.DataType || {};
+    const DataType = Calx.DataType as any;
 
     elements.forEach((element: Element) => {
       const cellAddress = element.getAttribute('data-cell');

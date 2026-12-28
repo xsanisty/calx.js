@@ -14,7 +14,13 @@ export default defineConfig(({ mode }) => {
           fileName: 'index'
         },
         rollupOptions: {
-          external: ['svelte', 'svelte/internal']
+          external: ['svelte', 'svelte/internal', '@xsanisty/calxjs'],
+          output: {
+            globals: {
+              // The Calx.js script tag puts its exports on window
+              '@xsanisty/calxjs': 'window'
+            }
+          }
         }
       }
     };

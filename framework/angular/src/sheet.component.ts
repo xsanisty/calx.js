@@ -1,4 +1,5 @@
 import { Component, Input, OnInit, OnDestroy, ElementRef, AfterViewInit, inject } from '@angular/core';
+import { Calx } from '@xsanisty/calxjs';
 import { WorkbookService } from './workbook.component';
 
 @Component({
@@ -58,7 +59,7 @@ export class SheetComponent implements OnInit, AfterViewInit, OnDestroy {
   private processElements() {
     const container = this.elementRef.nativeElement;
     const elements = container.querySelectorAll('[data-cell]');
-    const DataType = (window as any).Calx?.DataType || {};
+    const DataType = Calx.DataType as any;
 
     elements.forEach((element: Element) => {
       const cellAddress = element.getAttribute('data-cell');

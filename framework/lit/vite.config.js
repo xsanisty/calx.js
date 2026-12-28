@@ -9,11 +9,13 @@ export default defineConfig({
       fileName: (format) => `index.${format === 'es' ? 'js' : 'umd.js'}`
     },
     rollupOptions: {
-      external: ['lit', 'lit/decorators.js'],
+      external: ['lit', 'lit/decorators.js', '@xsanisty/calxjs'],
       output: {
         globals: {
           lit: 'Lit',
-          'lit/decorators.js': 'Lit.decorators'
+          'lit/decorators.js': 'Lit.decorators',
+          // The Calx.js script tag puts its exports on window
+          '@xsanisty/calxjs': 'window'
         }
       }
     }

@@ -1,5 +1,6 @@
 import { createContext, useContext, onMount, onCleanup, JSX, createSignal } from 'solid-js';
 import { createStore } from 'solid-js/store';
+import { Calx } from '@xsanisty/calxjs';
 import { useCalx } from './CalxContext';
 
 interface WorkbookContextType {
@@ -42,12 +43,6 @@ export function Workbook(props: {
   });
 
   onMount(async () => {
-    const Calx = (window as any).Calx;
-    if (!Calx) {
-      console.error('CalxJS library not found');
-      return;
-    }
-
     const wb = Calx.createWorkbook();
     wb.autoCalculate = calxContext.autoCalculate;
     setWorkbook(wb);

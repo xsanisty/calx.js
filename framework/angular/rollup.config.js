@@ -23,7 +23,9 @@ export default {
       globals: {
         '@angular/core': 'ng.core',
         '@angular/common': 'ng.common',
-        'rxjs': 'rxjs'
+        'rxjs': 'rxjs',
+        // The Calx.js script tag puts its exports on window
+        '@xsanisty/calxjs': 'window'
       }
     }
   ],
@@ -36,5 +38,5 @@ export default {
       declarationDir: './dist'
     })
   ],
-  external: ['@angular/core', '@angular/common', 'rxjs']
+  external: ['@angular/core', '@angular/common', 'rxjs', '@xsanisty/calxjs']
 };

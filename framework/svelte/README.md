@@ -1,34 +1,28 @@
-# CalxJS Svelte Components
+# Calx.js for Svelte
 
-Svelte components for the CalxJS spreadsheet engine. Compatible with Svelte 4 and 5.
+Components for [Calx.js](../../readme.md), for Svelte 4 and 5. The sample uses Svelte 5.
 
-## Installation
+## Install
 
 ```bash
-npm install @xsanisty/calxjs-svelte @xsanisty/calxjs svelte
+npm install @xsanisty/calxjs @xsanisty/calxjs-svelte svelte
 ```
+
+The packages are not on npm yet. Until they are, [build them from this repository](../README.md#build-and-run-the-samples).
 
 ## Usage
-
-### Import Components
-
-```javascript
-import { Calx, Workbook, Sheet } from '@xsanisty/calxjs-svelte';
-```
-
-### Basic Example
 
 ```svelte
 <script>
   import { Calx, Workbook, Sheet } from '@xsanisty/calxjs-svelte';
 </script>
 
-<Calx autoCalculate={true}>
-  <Workbook name="main">
-    <Sheet name="Calculator">
-      <label>Price: <input data-cell="A1" type="number" value="100" /></label>
-      <label>Quantity: <input data-cell="A2" type="number" value="5" /></label>
-      <p>Total: <span data-cell="A3" data-formula="A1*A2" data-format="currency"></span></p>
+<Calx>
+  <Workbook name="shop">
+    <Sheet name="Order">
+      <input data-cell="A1" type="number" value="99.99" />
+      <input data-cell="A2" type="number" value="2" />
+      <span data-cell="A3" data-formula="A1*A2" data-format="currency"></span>
     </Sheet>
   </Workbook>
 </Calx>
@@ -36,199 +30,68 @@ import { Calx, Workbook, Sheet } from '@xsanisty/calxjs-svelte';
 
 ## Components
 
-### `<Calx>`
+**`<Calx>`** holds the workbooks.
 
-Root component that manages the CalxJS context using Svelte stores.
+- `autoCalculate`: recalculate when a value changes. Default `true`.
 
-**Props:**
-- `autoCalculate` (boolean): Enable automatic calculation on changes (default: `true`)
+**`<Workbook>`** holds the sheets. Formulas can use any sheet in the same workbook.
 
-**Example:**
-```svelte
-<Calx autoCalculate={true}>
-  <!-- workbooks go here -->
-</Calx>
-```
+- `name`: default `'default'`.
+- `dataSource`: sheets to load, see [Load data](#load-data).
 
-### `<Workbook>`
+**`<Sheet>`** holds the cells.
 
-Manages a CalxJS workbook instance.
+- `name`: required.
 
-**Props:**
-- `name` (string): Unique workbook identifier (default: `'default'`)
-- `dataSource` (string | object): URL or object to load initial data from
+## Cells
 
-**Example:**
-```svelte
-<Workbook name="main" dataSource="/api/data.json">
-  <!-- sheets go here -->
-</Workbook>
-```
-
-### `<Sheet>`
-
-Represents a worksheet within a workbook.
-
-**Props:**
-- `name` (string, required): Sheet name
-
-**Example:**
-```svelte
-<Sheet name="Sheet1">
-  <!-- HTML with data-cell elements -->
-</Sheet>
-```
-
-## Cell Attributes
-
-Elements with these data attributes become CalxJS cells:
-
-### `data-cell`
-Cell address (e.g., "A1", "B5")
-
-### `data-formula`
-Formula to calculate (with or without leading `=`)
-
-### `data-type`
-Data type: `number`, `text`, `date`, `boolean`
-
-### `data-format`
-Display format: `currency`, `percentage`, `date`, or custom format
-
-## Examples
-
-### Shopping Cart Component
+Any element with `data-cell` inside a sheet is a cell. Inputs and textareas set values, other elements show results.
 
 ```svelte
-<script>
-  import { Calx, Workbook, Sheet } from '@xsanisty/calxjs-svelte';
-</script>
-
-<Calx autoCalculate={true}>
-  <Workbook name="cart">
-    <Sheet name="Items">
-      <div>
-        <label>Price: <input data-cell="A1" type="number" value="99.99" /></label>
-        <label>Qty: <input data-cell="A2" type="number" value="2" /></label>
-        <label>Tax Rate: <input data-cell="A3" type="number" value="0.08" /></label>
-      </div>
-      <div>
-        <p>Subtotal: <span data-cell="B1" data-formula="A1*A2" data-format="currency"></span></p>
-        <p>Tax: <span data-cell="B2" data-formula="B1*A3" data-format="currency"></span></p>
-        <p>Total: <span data-cell="B3" data-formula="B1+B2" data-format="currency"></span></p>
-      </div>
-    </Sheet>
-  </Workbook>
-</Calx>
+<input data-cell="A1" type="date" value="2024-01-15" />
+<input data-cell="A2" type="number" value="30" />
+<span data-cell="A3" data-formula="A1+A2" data-format="date"></span>
 ```
 
-### Date Calculator Component
+The attributes are the same in all frameworks, see [Cell attributes](../README.md#cell-attributes).
 
-```svelte
-<script>
-  import { Calx, Workbook, Sheet } from '@xsanisty/calxjs-svelte';
-</script>
+## Load data
 
-<Calx autoCalculate={true}>
-  <Workbook name="dates">
-    <Sheet name="Timeline">
-      <label>Start: <input data-cell="A1" type="date" value="2024-01-01" data-type="date" /></label>
-      <label>Days: <input data-cell="A2" type="number" value="30" /></label>
-      <p>End Date: <span data-cell="A3" data-formula="A1+A2" data-format="date"></span></p>
-    </Sheet>
-  </Workbook>
-</Calx>
-```
-
-### Statistics Component
-
-```svelte
-<script>
-  import { Calx, Workbook, Sheet } from '@xsanisty/calxjs-svelte';
-</script>
-
-<Calx autoCalculate={true}>
-  <Workbook name="stats">
-    <Sheet name="Data">
-      <div>
-        <input data-cell="A1" type="number" value="10" />
-        <input data-cell="A2" type="number" value="20" />
-        <input data-cell="A3" type="number" value="30" />
-        <input data-cell="A4" type="number" value="40" />
-        <input data-cell="A5" type="number" value="50" />
-      </div>
-      <div>
-        <p>Sum: <span data-cell="B1" data-formula="SUM(A1:A5)"></span></p>
-        <p>Average: <span data-cell="B2" data-formula="AVERAGE(A1:A5)"></span></p>
-        <p>Max: <span data-cell="B3" data-formula="MAX(A1:A5)"></span></p>
-        <p>Min: <span data-cell="B4" data-formula="MIN(A1:A5)"></span></p>
-      </div>
-    </Sheet>
-  </Workbook>
-</Calx>
-```
-
-### With Reactive Variables
+`dataSource` takes an object with sheets that formulas can use. Loading from a URL does not work in this package yet, so fetch the data first.
 
 ```svelte
 <script>
   import { Calx, Workbook, Sheet } from '@xsanisty/calxjs-svelte';
 
-  let price = 100;
-  let quantity = 5;
+  const rates = {
+    sheets: {
+      Rates: { cells: { A1: { value: 0.08 } } }
+    }
+  };
 </script>
 
-<Calx autoCalculate={true}>
-  <Workbook name="main">
-    <Sheet name="Calculator">
-      <label>
-        Price:
-        <input data-cell="A1" type="number" bind:value={price} />
-      </label>
-      <label>
-        Quantity:
-        <input data-cell="A2" type="number" bind:value={quantity} />
-      </label>
-      <p>
-        Total:
-        <span data-cell="A3" data-formula="A1*A2" data-format="currency"></span>
-      </p>
+<Calx>
+  <Workbook name="shop" dataSource={rates}>
+    <Sheet name="Order">
+      <input data-cell="A1" type="number" value="100" />
+      <span data-cell="A2" data-formula="A1*Rates!A1" data-format="currency"></span>
     </Sheet>
   </Workbook>
 </Calx>
 ```
 
-## Features
+The loaded sheets must have other names than the sheets in the template. A sheet that is in both gives the error "already exists".
 
-✅ **Svelte 4 & 5** - Compatible with both versions
-✅ **Stores** - Uses Svelte stores for reactive state
-✅ **Context API** - Uses getContext/setContext for component communication
-✅ **Reactive** - Automatically updates when inputs change
-✅ **Excel Formulas** - 400+ functions via FormulaJS
-✅ **Formatting** - Currency, percentage, date formatting
-✅ **Data Loading** - Load initial data from JSON/APIs
-✅ **Two-way Binding** - Works with Svelte's bind directive
-✅ **Lifecycle** - Proper cleanup with onDestroy
-
-## Browser Support
-
-Works in all modern browsers that support Svelte:
-- Chrome/Edge 90+
-- Firefox 88+
-- Safari 14+
-
-## Development
+## Build
 
 ```bash
-# Install dependencies
+cd framework/svelte
 npm install
-
-# Build library
-npm run build
-
-# Development server
-npm run dev
+npm run build          # the package, in dist/
+npm run build:example  # the sample app
 ```
+
+The sample is [examples/basic.html](examples/basic.html). Open it through a web server that serves the root of the repository.
 
 ## License
 

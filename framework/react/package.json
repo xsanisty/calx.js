@@ -24,10 +24,11 @@
   "author": "xsanisty",
   "license": "MIT",
   "peerDependencies": {
-    "@xsanisty/calxjs": "^3.0.0",
+    "@xsanisty/calxjs": "^3.0.2",
     "react": "^18.0.0"
   },
   "devDependencies": {
+    "@xsanisty/calxjs": "file:../..",
     "@rollup/plugin-node-resolve": "^15.0.0",
     "@rollup/plugin-typescript": "^11.0.0",
     "@types/react": "^18.2.0",

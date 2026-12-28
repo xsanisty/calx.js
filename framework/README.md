@@ -15,21 +15,9 @@ The packages are not on npm yet. Until they are, build them from this repository
 
 ## Usage
 
-The components use the global `Calx`. Load Calx.js with a script tag before your app:
+Install the package of your framework together with Calx.js. The components import Calx.js themselves, there is nothing to set up.
 
-```html
-<script src="path/to/calxjs/dist/index.js"></script>
-```
-
-With a bundler, set the global yourself before the app is mounted:
-
-```javascript
-import { Calx } from '@xsanisty/calxjs';
-
-window.Calx = Calx;
-```
-
-Then put sheets in a workbook, and cells in a sheet. Vue, React, Svelte and Solid use the same three components:
+Put sheets in a workbook, and cells in a sheet. Vue, React, Svelte and Solid use the same three components:
 
 ```jsx
 <Calx>
@@ -58,6 +46,10 @@ Angular and Lit use elements:
 ```
 
 Formulas can use other sheets in the same workbook, for example `Order!A1*2`.
+
+### Without a bundler
+
+Vue and React also have a UMD build for script tags. It uses the global that the Calx.js script creates, so load Calx.js first. See the [Vue](vue/README.md#without-a-bundler) and [React](react/README.md#without-a-bundler) guides. For Lit, use an import map.
 
 ## Cell attributes
 

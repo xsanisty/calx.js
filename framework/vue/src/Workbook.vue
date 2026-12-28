@@ -6,9 +6,7 @@
 
 <script setup>
 import { inject, provide, reactive, onMounted, watch, onBeforeUnmount } from 'vue'
-
-// Use global Calx object
-const Calx = window.Calx
+import { Calx } from '@xsanisty/calxjs'
 
 const props = defineProps({
   name: {

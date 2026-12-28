@@ -19,7 +19,8 @@ export default defineConfig(({ mode }) => {
           output: {
             globals: {
               vue: 'Vue',
-              '@xsanisty/calxjs': 'Calx'
+              // The Calx.js script tag puts its exports on window
+              '@xsanisty/calxjs': 'window'
             }
           }
         }

@@ -1,190 +1,108 @@
-# CalxJS LitElement Web Components
+# Calx.js for Lit
 
-LitElement web components for the CalxJS spreadsheet engine.
+Web components for [Calx.js](../../readme.md), made with Lit 3. They work in plain HTML and in any framework that supports custom elements.
 
-## Installation
+## Install
 
 ```bash
-npm install @xsanisty/calxjs-lit @xsanisty/calxjs lit
+npm install @xsanisty/calxjs @xsanisty/calxjs-lit lit
 ```
+
+The packages are not on npm yet. Until they are, [build them from this repository](../README.md#build-and-run-the-samples).
 
 ## Usage
 
-### Import Components
+Import the package once to define the elements:
 
-```typescript
+```javascript
 import '@xsanisty/calxjs-lit';
 ```
 
-Or in HTML:
-
 ```html
-<script src="path/to/calxjs/dist/index.js"></script>
-<script type="module" src="path/to/calxjs-lit/dist/index.js"></script>
-```
-
-### Basic Example
-
-```html
-<calx-container auto-calculate>
-  <calx-workbook name="main">
-    <calx-sheet name="Calculator">
-      <label>Price: <input data-cell="A1" type="number" value="100" /></label>
-      <label>Quantity: <input data-cell="A2" type="number" value="5" /></label>
-      <p>Total: <span data-cell="A3" data-formula="A1*A2" data-format="currency"></span></p>
+<calx-container>
+  <calx-workbook name="shop">
+    <calx-sheet name="Order">
+      <input data-cell="A1" type="number" value="99.99" />
+      <input data-cell="A2" type="number" value="2" />
+      <span data-cell="A3" data-formula="A1*A2" data-format="currency"></span>
     </calx-sheet>
   </calx-workbook>
 </calx-container>
 ```
 
-## Components
+## Elements
 
-### `<calx-container>`
+**`<calx-container>`** holds the workbooks.
 
-Root component that manages the CalxJS context.
+**`<calx-workbook>`** holds the sheets. Formulas can use any sheet in the same workbook.
 
-**Attributes:**
-- `auto-calculate` (boolean): Enable automatic calculation on changes
+- `name`: default `default`.
+- `data-source`: URL of sheets to load, see [Load data](#load-data).
+- `workbook-ready` event: the workbook is created, in `event.detail.workbook`. The sheets are not there yet.
 
-**Example:**
+**`<calx-sheet>`** holds the cells.
+
+- `name`: required.
+- `calculated` event: the page is updated, in `event.detail.sheet`. It bubbles.
+
+Do not move the elements to another place in the page after they are created. They would be created a second time, which gives an error.
+
+## Cells
+
+Any element with `data-cell` inside a sheet is a cell. Inputs and textareas set values, other elements show results.
+
 ```html
-<calx-container auto-calculate>
-  <!-- workbooks go here -->
-</calx-container>
+<input data-cell="A1" type="date" value="2024-01-15" />
+<input data-cell="A2" type="number" value="30" />
+<span data-cell="A3" data-formula="A1+A2" data-format="date"></span>
 ```
 
-### `<calx-workbook>`
+The attributes are the same in all frameworks, see [Cell attributes](../README.md#cell-attributes).
 
-Manages a CalxJS workbook instance.
+## Read values
 
-**Attributes:**
-- `name` (string): Unique workbook identifier
-- `data-source` (string): URL to load initial data from
+```javascript
+document.addEventListener('calculated', event => {
+  console.log(event.detail.sheet.getCellValue('A3'));
+});
+```
 
-**Events:**
-- `workbook-ready`: Fired when workbook is initialized
-- `calculated`: Fired after calculations complete
+## Load data
 
-**Example:**
+`data-source` is the URL of a JSON file with sheets that formulas can use:
+
+```json
+{
+  "sheets": {
+    "Rates": { "cells": { "A1": { "value": 0.08 } } }
+  }
+}
+```
+
 ```html
-<calx-workbook name="main" data-source="/api/data.json">
-  <!-- sheets go here -->
+<calx-workbook name="shop" data-source="/rates.json">
+  <calx-sheet name="Order">
+    <input data-cell="A1" type="number" value="100" />
+    <span data-cell="A2" data-formula="A1*Rates!A1" data-format="currency"></span>
+  </calx-sheet>
 </calx-workbook>
 ```
 
-### `<calx-sheet>`
+The loaded sheets must have other names than the sheets in the template. A sheet that is in both gives the error "already exists".
 
-Represents a worksheet within a workbook.
+## Without a bundler
 
-**Attributes:**
-- `name` (string, required): Sheet name
+Map the package names to files with an import map. The sample page has the complete map, including Lit from a CDN.
 
-**Events:**
-- `calculated`: Fired after sheet calculations complete
+## Build
 
-**Example:**
-```html
-<calx-sheet name="Sheet1">
-  <!-- HTML with data-cell elements -->
-</calx-sheet>
+```bash
+cd framework/lit
+npm install
+npm run build          # the package, in dist/
 ```
 
-## Cell Attributes
-
-Elements with these data attributes become CalxJS cells:
-
-### `data-cell`
-Cell address (e.g., "A1", "B5")
-
-### `data-formula`
-Formula to calculate (with or without leading `=`)
-
-### `data-type`
-Data type: `number`, `text`, `date`, `boolean`
-
-### `data-format`
-Display format: `currency`, `percentage`, `date`, or custom format
-
-## Examples
-
-### Shopping Cart
-
-```html
-<calx-container auto-calculate>
-  <calx-workbook name="cart">
-    <calx-sheet name="Items">
-      <div>
-        <label>Price: <input data-cell="A1" type="number" value="99.99" /></label>
-        <label>Qty: <input data-cell="A2" type="number" value="2" /></label>
-        <label>Tax Rate: <input data-cell="A3" type="number" value="0.08" /></label>
-      </div>
-      <div>
-        <p>Subtotal: <span data-cell="B1" data-formula="A1*A2" data-format="currency"></span></p>
-        <p>Tax: <span data-cell="B2" data-formula="B1*A3" data-format="currency"></span></p>
-        <p>Total: <span data-cell="B3" data-formula="B1+B2" data-format="currency"></span></p>
-      </div>
-    </calx-sheet>
-  </calx-workbook>
-</calx-container>
-```
-
-### Date Calculations
-
-```html
-<calx-container auto-calculate>
-  <calx-workbook name="dates">
-    <calx-sheet name="Timeline">
-      <label>Start: <input data-cell="A1" type="date" value="2024-01-01" data-type="date" /></label>
-      <label>Days: <input data-cell="A2" type="number" value="30" /></label>
-      <p>End Date: <span data-cell="A3" data-formula="A1+A2" data-format="date"></span></p>
-    </calx-sheet>
-  </calx-workbook>
-</calx-container>
-```
-
-### Statistics
-
-```html
-<calx-container auto-calculate>
-  <calx-workbook name="stats">
-    <calx-sheet name="Data">
-      <div>
-        <input data-cell="A1" type="number" value="10" />
-        <input data-cell="A2" type="number" value="20" />
-        <input data-cell="A3" type="number" value="30" />
-        <input data-cell="A4" type="number" value="40" />
-        <input data-cell="A5" type="number" value="50" />
-      </div>
-      <div>
-        <p>Sum: <span data-cell="B1" data-formula="SUM(A1:A5)"></span></p>
-        <p>Average: <span data-cell="B2" data-formula="AVERAGE(A1:A5)"></span></p>
-        <p>Max: <span data-cell="B3" data-formula="MAX(A1:A5)"></span></p>
-        <p>Min: <span data-cell="B4" data-formula="MIN(A1:A5)"></span></p>
-      </div>
-    </calx-sheet>
-  </calx-workbook>
-</calx-container>
-```
-
-## Features
-
-✅ **Web Components Standard**: Works with any framework or vanilla JS
-✅ **Reactive**: Automatically updates when inputs change
-✅ **Excel Formulas**: 400+ functions via FormulaJS
-✅ **Type Safety**: Built with TypeScript
-✅ **Lightweight**: Small bundle size with tree-shaking
-✅ **Formatting**: Currency, percentage, date formatting
-✅ **Data Loading**: Load initial data from JSON
-✅ **Events**: Listen for calculation and ready events
-
-## Browser Support
-
-Modern browsers with Web Components support:
-- Chrome/Edge 67+
-- Firefox 63+
-- Safari 10.1+
-
-For older browsers, include the web components polyfills.
+The sample is [examples/basic.html](examples/basic.html). Open it through a web server that serves the root of the repository.
 
 ## License
 

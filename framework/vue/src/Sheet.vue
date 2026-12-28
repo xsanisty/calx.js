@@ -6,9 +6,9 @@
 
 <script setup>
 import { inject, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import { Calx } from '@xsanisty/calxjs'
 
-// Use global Calx object
-const DataType = window.Calx?.DataType || {}
+const { DataType } = Calx
 
 const props = defineProps({
   name: {

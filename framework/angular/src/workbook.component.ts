@@ -1,4 +1,5 @@
 import { Component, Input, OnInit, OnDestroy, Injectable, inject } from '@angular/core';
+import { Calx } from '@xsanisty/calxjs';
 import { CalxService } from './calx.component';
 
 @Injectable()
@@ -55,12 +56,6 @@ export class WorkbookComponent implements OnInit, OnDestroy {
   private workbookService = inject(WorkbookService);
 
   async ngOnInit() {
-    const Calx = (window as any).Calx;
-    if (!Calx) {
-      console.error('CalxJS library not found');
-      return;
-    }
-
     let data = null;
     if (this.dataSource) {
       if (typeof this.dataSource === 'string') {

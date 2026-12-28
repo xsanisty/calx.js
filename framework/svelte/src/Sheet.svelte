@@ -1,5 +1,6 @@
 <script>
   import { getContext, onMount, onDestroy } from 'svelte';
+  import { Calx } from '@xsanisty/calxjs';
 
   export let name;
 
@@ -33,7 +34,7 @@
     if (!container) return;
 
     const elements = container.querySelectorAll('[data-cell]');
-    const DataType = window.Calx?.DataType || {};
+    const DataType = Calx.DataType;
 
     elements.forEach(element => {
       const cellAddress = element.getAttribute('data-cell');

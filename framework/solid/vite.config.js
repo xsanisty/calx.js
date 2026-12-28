@@ -15,7 +15,7 @@ export default defineConfig(({ mode }) => {
           fileName: 'index'
         },
         rollupOptions: {
-          external: ['solid-js', 'solid-js/web', 'solid-js/store']
+          external: ['solid-js', 'solid-js/web', 'solid-js/store', '@xsanisty/calxjs']
         }
       }
     };

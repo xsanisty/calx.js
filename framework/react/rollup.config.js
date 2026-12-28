@@ -21,7 +21,9 @@ export default {
       name: 'CalxReact',
       sourcemap: true,
       globals: {
-        react: 'React'
+        react: 'React',
+        // The Calx.js script tag puts its exports on window
+        '@xsanisty/calxjs': 'window'
       }
     }
   ],
@@ -34,5 +36,5 @@ export default {
       declarationDir: './dist'
     })
   ],
-  external: ['react']
+  external: ['react', '@xsanisty/calxjs']
 };
