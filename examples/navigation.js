@@ -1,6 +1,7 @@
 // Theme, header and page list shared by all example pages. Load it in <head>.
 (function () {
     const root = document.documentElement;
+    const site = new URL('..', document.currentScript.src).href;
     const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 
     const jqueryPages = {
@@ -52,6 +53,21 @@
         ]
     };
 
+    const frameworkPages = {
+        'Frameworks': [
+            ['framework/vue/examples/basic.html', 'Vue'],
+            ['framework/react/examples/basic.html', 'React'],
+            ['framework/angular/examples/basic.html', 'Angular'],
+            ['framework/svelte/examples/basic.html', 'Svelte'],
+            ['framework/solid/examples/basic.html', 'Solid'],
+            ['framework/lit/examples/basic.html', 'Lit']
+        ].map(([url, name]) => [site + url, name]),
+        'Without a framework': [
+            [site + 'examples/index.html', 'jQuery examples'],
+            [site + 'examplesESM/index.html', 'ES module examples']
+        ]
+    };
+
     function savedTheme() {
         try {
             return localStorage.getItem('calx-theme');
@@ -79,15 +95,17 @@
     systemTheme.addEventListener('change', () => setTheme(initialTheme()));
 
     document.addEventListener('DOMContentLoaded', () => {
-        const path = location.pathname.split('/');
-        const current = path.pop() || 'index.html';
-        const pages = path.pop() === 'examplesESM' ? esmPages : jqueryPages;
+        const current = location.pathname.replace(/\/$/, '/index.html');
+        const isCurrent = url => new URL(url, location.href).pathname === current;
+        const pages = location.href.startsWith(site + 'framework/') ? frameworkPages
+            : location.href.startsWith(site + 'examplesESM/') ? esmPages
+            : jqueryPages;
 
         document.body.insertAdjacentHTML('afterbegin', `
             <header class="header">
                 <div class="header-inner">
-                    <a href="../docs/index.html" class="brand">Calx.js</a>
-                    <a href="../docs/index.html">Documentation</a>
+                    <a href="${site}docs/index.html" class="brand">Calx.js</a>
+                    <a href="${site}docs/index.html">Documentation</a>
                     <a href="https://github.com/xsanisty/calx.js">GitHub</a>
                     <button type="button" class="theme-toggle" id="theme-toggle"></button>
                 </div>
@@ -98,7 +116,7 @@
                         <h2>${title}</h2>
                         <ul>
                             ${links.map(([url, name]) => `
-                                <li><a href="${url}"${url === current ? ' aria-current="page"' : ''}>${name}</a></li>
+                                <li><a href="${url}"${isCurrent(url) ? ' aria-current="page"' : ''}>${name}</a></li>
                             `).join('')}
                         </ul>
                     `).join('')}

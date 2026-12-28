@@ -1,0 +1,37 @@
+{
+  "name": "@xsanisty/calxjs-lit",
+  "version": "1.0.0",
+  "description": "LitElement web components for CalxJS spreadsheet engine",
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc && vite build",
+    "dev": "vite"
+  },
+  "keywords": [
+    "calx",
+    "calxjs",
+    "lit",
+    "lit-element",
+    "web-components",
+    "spreadsheet",
+    "calculator",
+    "formula"
+  ],
+  "author": "xsanisty",
+  "license": "MIT",
+  "peerDependencies": {
+    "lit": "^3.0.0",
+    "@xsanisty/calxjs": "^3.0.0"
+  },
+  "devDependencies": {
+    "lit": "^3.1.0",
+    "typescript": "^5.3.0",
+    "vite": "^5.0.0"
+  }
+}

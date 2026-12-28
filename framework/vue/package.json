@@ -1,0 +1,36 @@
+{
+  "name": "@xsanisty/calxjs-vue",
+  "version": "1.0.0",
+  "description": "Vue 3 components for CalxJS spreadsheet engine",
+  "main": "dist/index.js",
+  "module": "dist/index.esm.js",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "vite build --mode lib",
+    "build:example": "vite build --mode example",
+    "dev": "vite"
+  },
+  "keywords": [
+    "calx",
+    "calxjs",
+    "vue",
+    "vue3",
+    "spreadsheet",
+    "calculator",
+    "formula"
+  ],
+  "author": "xsanisty",
+  "license": "MIT",
+  "peerDependencies": {
+    "vue": "^3.0.0",
+    "@xsanisty/calxjs": "^3.0.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.0.0",
+    "vite": "^5.0.0",
+    "vue": "^3.4.0"
+  }
+}

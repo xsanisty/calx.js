@@ -157,6 +157,35 @@ input[readonly] {
     margin-bottom: 0;
 }
 
+/* Framework components, one block per sheet */
+calx-sheet {
+    display: block;
+}
+
+.calx-sheet + .calx-sheet,
+calx-sheet + calx-sheet {
+    border-top: 1px solid var(--border);
+}
+
+.form-group > label:has(+ span.result) {
+    display: inline-block;
+    margin: 0 4px 0 0;
+}
+
+.container + .form-group {
+    margin-top: 16px;
+}
+
+.inputs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.inputs > input {
+    width: 80px;
+}
+
 /* A result inside a line of text or a table cell, not a panel */
 span.result {
     margin: 0;
