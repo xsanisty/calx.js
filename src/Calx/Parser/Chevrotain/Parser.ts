@@ -201,16 +201,14 @@ class CalxParser extends CstParser {
             $.CONSUME(token.SwitchFunction);
             $.CONSUME(token.LParen);
             $.SUBRULE($.expression, { LABEL: "expression" });
-            $.CONSUME1(token.Comma);
-            $.AT_LEAST_ONE(() => {
-                $.SUBRULE2($.expression, { LABEL: "value" });
-                $.CONSUME2(token.Comma);
-                $.SUBRULE3($.expression, { LABEL: "result" });
-                $.OPTION(() => $.CONSUME3(token.Comma));
-            });
-            // Optional default value
-            $.OPTION2(() => {
-                $.SUBRULE4($.expression, { LABEL: "default" });
+            $.CONSUME(token.Comma);
+            $.SUBRULE2($.expression, { LABEL: "argument" });
+            $.CONSUME2(token.Comma);
+            $.SUBRULE3($.expression, { LABEL: "argument" });
+            // More values and results. The number of arguments tells if the last one is the default
+            $.MANY(() => {
+                $.CONSUME3(token.Comma);
+                $.SUBRULE4($.expression, { LABEL: "argument" });
             });
             $.CONSUME(token.RParen);
         });

@@ -542,7 +542,15 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
             return typeof position === 'number' ? this.visit(choices[position - 1]) : position;
         }
 
-        const positions = array.values.map(row => row.map(toPosition));
+        return this.chooseEach(array.values.map(row => row.map(toPosition)), choices);
+    }
+
+    /**
+     * Get the choice for each position, only the choices that are used are evaluated
+     *
+     * @param positions start at 1, anything that is not a number is an error and becomes the result
+     */
+    private chooseEach(positions: any[][], choices: any[]): any {
         const chosen = new Set(positions.reduce((all, row) => all.concat(row), []));
         const values = choices.map((choice, i) => chosen.has(i + 1) ? this.visit(choice) : null);
 
@@ -730,24 +738,41 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
     }
 
     switchFunctionCall(ctx: any) {
-        const expression = this.visit(ctx.expression[0]);
-        const values = ctx.value;
-        const results = ctx.result;
+        // Pairs of a value and a result, and a default when one argument is left
+        const values = ctx.argument.filter((_: any, i: number) => i % 2 === 0);
+        const choices = ctx.argument.filter((_: any, i: number) => i % 2 === 1);
+        const hasDefault = values.length > choices.length;
+        if (hasDefault) choices.push(values.pop());
 
-        for (let i = 0; i < values.length; i++) {
-            const value = this.visit(values[i]);
-            if (expression === value) {
-                return this.visit(results[i]);
+        const cases: any[] = [];
+
+        // Find the position of the result, cases after the match are not evaluated
+        const toPosition = (value: any): any => {
+            if (this.isErrorValue(value)) return value;
+
+            for (let i = 0; i < values.length; i++) {
+                if (i === cases.length) cases.push(this.visit(values[i]));
+                if (this.isErrorValue(cases[i])) return cases[i];
+                if (this.isSameValue(value, cases[i])) return i + 1;
             }
+
+            return hasDefault ? choices.length : "#N/A";
+        };
+
+        const value = this.visit(ctx.expression[0]);
+        const array = this.toArrayResult(value);
+
+        if (!array || array.isSingleValue()) {
+            const position = toPosition(array ? array.getSingleValue() : value);
+            return typeof position === 'number' ? this.visit(choices[position - 1]) : position;
         }
 
-        // If no match and default is provided, return default
-        if (ctx.default && ctx.default.length > 0) {
-            return this.visit(ctx.default[0]);
-        }
+        return this.chooseEach(array.values.map(row => row.map(toPosition)), choices);
+    }
 
-        // If no match and no default, return #N/A
-        return "#N/A";
+    /** Text is the same regardless of case, like in Excel */
+    private isSameValue(a: any, b: any): boolean {
+        return typeof a === 'string' && typeof b === 'string' ? a.toLowerCase() === b.toLowerCase() : a === b;
     }
 
     arrayExpression(ctx: any) {
