@@ -179,7 +179,7 @@ Calx.setFormulae({
 ### Step 1: Install v3.0
 
 ```bash
-npm install @xsanisty/calxjs@3.0.0
+npm install @xsanisty/calxjs
 ```
 
 ### Step 2: Update Imports

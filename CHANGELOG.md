@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.0.2 (not released yet)
+## 3.1.0 (not released yet)
 
 Changes since 3.0.1.
 

@@ -27,7 +27,7 @@
   "license": "MIT",
   "peerDependencies": {
     "lit": "^3.0.0",
-    "@xsanisty/calxjs": "^3.0.2"
+    "@xsanisty/calxjs": "^3.1.0"
   },
   "devDependencies": {
     "@xsanisty/calxjs": "file:../..",
