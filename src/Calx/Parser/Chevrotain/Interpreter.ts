@@ -257,6 +257,8 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
      * Check if a value is an Excel error
      */
     private isError(value: any): boolean {
+        // FormulaJS reports errors as Error object
+        if (value instanceof Error) return true;
         if (typeof value !== 'string') return false;
         return /^#[A-Z0\/!]+\??$/.test(value); // Matches #NAME?, #REF!, #DIV/0!, etc.
     }
@@ -492,6 +494,15 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
     }
 
     private invokeFunction(funcName: string, args: any[]): any {
+        // Errors can be text, which Formula.js does not recognize
+        if (args.length === 1 && ['ISERROR', 'ISERR', 'ISNA'].includes(funcName)) {
+            const value = args[0] instanceof Error ? args[0].message : args[0];
+            const isError = this.isErrorValue(value) || (typeof value === 'number' && !isFinite(value));
+
+            if (funcName === 'ISNA') return value === '#N/A';
+            return isError && (funcName === 'ISERROR' || value !== '#N/A');
+        }
+
         // Without significance, round down to integer
         if (funcName === 'FLOOR' && args.length === 1) {
             args = [args[0], 1];
