@@ -277,7 +277,7 @@ export class Sheet {
         if (!cell.formula) return;
 
         const builder = this.workbook.dependencyBuilder;
-        const { localDeps, remoteDeps } = builder.getFormulaDependencies(cell.formula);
+        const { localDeps, remoteDeps } = builder.getFormulaDependencies(cell.formula, this.name);
 
         // Resolve local dependencies
         const dependencies: Record<string, Cell> = {};

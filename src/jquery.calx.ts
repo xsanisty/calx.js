@@ -506,7 +506,7 @@ declare const $: any;
             const varName = $cell.attr('data-var');
             if (varName) {
                 const workbook = sheet.workbook;
-                workbook.nameManager.define(varName, cellAddress);
+                workbook.nameManager.define(varName, cellAddress, sheet.name);
             }
 
             // Get cell configuration from attributes

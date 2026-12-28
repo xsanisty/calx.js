@@ -154,9 +154,9 @@ export class SharedContext implements SharedContextInterface {
         return [];
     }
 
-    getNamedRange(name: string): any {
+    getNamedRange(name: string, sheetName?: string): any {
         if (this.workbook) {
-            return this.workbook.nameManager.resolve(name);
+            return this.workbook.nameManager.resolve(name, sheetName || undefined);
         }
         return "#NAME?";
     }

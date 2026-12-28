@@ -15,7 +15,10 @@ describe('exportJSON with variables', () => {
             <input data-cell="A3" data-formula="=PRICE*QUANTITY">
         </div>`;
         const workbook = Calx.createWorkbookFromElement('S');
-        expect(workbook.exportJSON().variables).toEqual({ PRICE: 'A1', QUANTITY: 'A2' });
+        expect(workbook.exportJSON().variables).toEqual({
+            PRICE: { reference: 'A1', sheetName: 'S' },
+            QUANTITY: { reference: 'A2', sheetName: 'S' }
+        });
 
         const sheet = reload(workbook).getSheet('S');
         expect(sheet.getCellValue('A3')).toBe(500);
@@ -45,5 +48,35 @@ describe('exportJSON with variables', () => {
     test('data without variables still loads', () => {
         const workbook = Calx.createWorkbookFromData({ sheets: { S: { cells: { A1: { value: 1 } } } } });
         expect(workbook.exportJSON().variables).toEqual({});
+    });
+
+    test('a name defined by several sheets is kept for each of them', () => {
+        document.body.innerHTML = `<div id="page">
+            <div data-sheet="One"><input data-cell="A1" data-var="PR" value="1"><input data-cell="B1" data-formula="PR*2"></div>
+            <div data-sheet="Two"><input data-cell="A1" data-var="PR" value="5"><input data-cell="B1" data-formula="PR*2"></div>
+        </div>`;
+        const workbook = Calx.createWorkbookFromElement('page');
+        const copy = reload(workbook);
+
+        [workbook, copy].forEach(book => {
+            expect(book.getSheet('One').getCellValue('B1')).toBe(2);
+            expect(book.getSheet('Two').getCellValue('B1')).toBe(10);
+        });
+        expect(copy.exportJSON().variables).toEqual(workbook.exportJSON().variables);
+    });
+
+    test('formats are kept, also for cells without a value', () => {
+        document.body.innerHTML = `<div id="S" data-sheet="S">
+            <input data-cell="A1" data-format="currency" value="$1,200">
+            <input data-cell="A2" data-format="percent">
+            <input data-cell="A3" value="1">
+        </div>`;
+        const workbook = Calx.createWorkbookFromElement('S');
+        const { A1, A2, A3 } = workbook.exportJSON().sheets.S.cells;
+        expect([A1.format, A2.format, A3.format]).toEqual(['currency', 'percent', undefined]);
+
+        const copy = reload(workbook);
+        expect(copy.getSheet('S').getCell('A1').getFormat()).toBe('currency');
+        expect(copy.exportJSON().sheets.S.cells).toEqual(workbook.exportJSON().sheets.S.cells);
     });
 });

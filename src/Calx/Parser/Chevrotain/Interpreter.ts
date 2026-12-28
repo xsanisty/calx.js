@@ -645,7 +645,7 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
         if (this.context && typeof this.context.getNamedRange === 'function') {
             // Check if the workbook has this named range
             if (this.context.workbook?.nameManager.has(name)) {
-                return this.context.getNamedRange(name);
+                return this.context.getNamedRange(name, sheetName);
             }
         }
 

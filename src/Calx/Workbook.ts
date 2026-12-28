@@ -6,7 +6,7 @@ import { SharedContext } from "./Parser/SharedContext";
 import * as Utility from './Utility/Utility';
 import { EventDispatcher } from "./Utility/EventDispatcher";
 import { NameManager } from "./Workbook/NameManager";
-import { CellData, Data } from "./Workbook/Data";
+import { CellData, Data, NameData } from "./Workbook/Data";
 import { Comparator } from "./Utility/Comparator";
 import { DependencyTree } from "./Workbook/DependencyTree";
 import { DependencyBuilder } from "./Workbook/DependencyBuilder";
@@ -408,12 +408,14 @@ export class Workbook {
     public loadData(data : Data) {
         // Names first, formulas may use them
         for (const name in data.variables) {
-            const variable = data.variables[name];
+            const variables = data.variables[name];
 
-            if (typeof variable === 'string') {
-                this._nameManager.define(name, variable);
-            } else {
-                this._nameManager.define(name, variable.reference, variable.sheetName, variable.comment);
+            for (const variable of Array.isArray(variables) ? variables : [variables]) {
+                if (typeof variable === 'string') {
+                    this._nameManager.define(name, variable);
+                } else {
+                    this._nameManager.define(name, variable.reference, variable.sheetName, variable.comment);
+                }
             }
         }
 
@@ -442,7 +444,11 @@ export class Workbook {
         };
 
         for (const { name, reference, sheetName, comment } of this._nameManager.getAll()) {
-            data.variables![name] = sheetName || comment ? { reference, sheetName, comment } : reference;
+            const variable = sheetName || comment ? { reference, sheetName, comment } : reference;
+            const others = data.variables![name];
+
+            // Several sheets can define the same name
+            data.variables![name] = others ? ([] as NameData[]).concat(others, variable) : variable;
         }
 
         for (const sheetName in this._sheets) {
@@ -473,8 +479,13 @@ export class Workbook {
                     cellData.type = cell.type;
                 }
 
+                const format = cell.getFormat();
+                if (format) {
+                    cellData.format = format;
+                }
+
                 // Only include cells that have data
-                if (cellData.formula || cellData.value !== undefined) {
+                if (cellData.formula || cellData.value !== undefined || format) {
                     data.sheets[sheetName].cells[address] = cellData;
                 }
             }

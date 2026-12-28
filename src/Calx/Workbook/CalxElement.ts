@@ -348,7 +348,7 @@ export class CalxElement {
             // Register named variable if data-var is specified
             const varName = htmlEl.getAttribute('data-var');
             if (varName) {
-                this._workbook.nameManager.define(varName, cellAddress);
+                this._workbook.nameManager.define(varName, cellAddress, sheet.name);
             }
 
             // Get cell configuration
@@ -389,8 +389,10 @@ export class CalxElement {
                 cell.value = initialValue;
             }
 
-            // Note: format is stored but accessed internally by Cell
-            // The formatter will be applied in updateAllCells and VALUE_CHANGED listener
+            // The formatter is applied in updateAllCells and the VALUE_CHANGED listener
+            if (format) {
+                cell.setFormat(format);
+            }
         });
     }
 
