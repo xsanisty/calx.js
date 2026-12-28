@@ -4,7 +4,7 @@ Calx.js adds spreadsheet formulas to HTML forms. Give an element a cell address 
 
 Version 3 is a TypeScript rewrite of jQuery Calx. Use it as a jQuery plugin, or use the calculation engine on its own without jQuery.
 
-[Documentation](https://calx.xsanisty.com/) | [Examples](examples/index.html) | [2.x documentation](https://www.xsanisty.com/project/calx2/)
+[Documentation](https://calx.xsanisty.com/) | [Examples](examples/index.html) | [Changelog](CHANGELOG.md) | [2.x documentation](https://www.xsanisty.com/project/calx2/)
 
 ## Features
 
