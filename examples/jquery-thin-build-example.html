@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>jQuery thin build - Calx.js examples</title>
+    <link rel="stylesheet" href="../docs/docs.css">
+    <link rel="stylesheet" href="../examples/styles.css">
+    <script src="../examples/navigation.js"></script>
+</head>
+<body>
+    <main>
+        <h1>jQuery thin build</h1>
+        <p class="intro">The thin build leaves out Formula.js, so it is about 40% smaller. Load jQuery first, then Formula.js, then Calx.js.</p>
+
+        <div class="example">
+            <h2>Interactive Spreadsheet</h2>
+            <div id="spreadsheet">
+                <table>
+                    <tr>
+                        <td><input data-cell="A1" value="100" /></td>
+                        <td><input data-cell="B1" value="200" /></td>
+                        <td><span data-cell="C1" data-formula="A1+B1" class="result"></span></td>
+                    </tr>
+                    <tr>
+                        <td><input data-cell="A2" value="50" /></td>
+                        <td><input data-cell="B2" value="150" /></td>
+                        <td><span data-cell="C2" data-formula="A2+B2" class="result"></span></td>
+                    </tr>
+                    <tr>
+                        <td><span data-cell="A3" data-formula="SUM(A1:A2)" class="result"></span></td>
+                        <td><span data-cell="B3" data-formula="SUM(B1:B2)" class="result"></span></td>
+                        <td><span data-cell="C3" data-formula="SUM(C1:C2)" class="result"></span></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="example">
+            <h2>Date Calculations</h2>
+            <div id="dates">
+                <label>Start: <input type="date" data-cell="D1" data-type="date" value="2024-01-01" /></label>
+                <label>End: <input type="date" data-cell="D2" data-type="date" value="2024-12-31" /></label>
+                <label>Days: <span data-cell="D3" data-formula="D2-D1" class="result"></span></label>
+                <label>Year: <span data-cell="D4" data-formula="YEAR(D1)" class="result"></span></label>
+            </div>
+        </div>
+
+        <div class="example">
+            <h2>Advanced Formulas</h2>
+            <div id="advanced">
+                <label>Values: <input data-cell="E1" value="10" /> <input data-cell="E2" value="20" /> <input data-cell="E3" value="30" /></label>
+                <label>Average: <span data-cell="F1" data-formula="AVERAGE(E1:E3)" class="result"></span></label>
+                <label>If &gt; 15: <span data-cell="F2" data-formula="IF(F1>15,'High','Low')" class="result"></span></label>
+                <label>Round: <span data-cell="F3" data-formula="ROUND(F1,0)" class="result"></span></label>
+            </div>
+        </div>
+    </main>
+
+    <!-- Load jQuery first -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <!-- Load FormulaJS second -->
+    <script src="https://cdn.jsdelivr.net/npm/@formulajs/formulajs/lib/browser/formula.min.js"></script>
+
+    <!-- Load CalxJS jQuery thin build last -->
+    <script src="../dist/jquery.calx.thin.js"></script>
+
+    <script>
+        $(document).ready(function() {
+            console.log('CalxJS jQuery thin build loaded');
+
+            // Initialize each example section with CalxJS
+            $('#spreadsheet').calx();
+            $('#dates').calx();
+            $('#advanced').calx();
+
+            console.log('All CalxJS instances initialized successfully');
+        });
+    </script>
+</body>
+</html>

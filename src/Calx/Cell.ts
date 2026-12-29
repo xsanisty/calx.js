@@ -5,12 +5,17 @@ import { ErrorType } from './Cell/ErrorType';
 import { FormatterInterface } from './Cell/Formatter';
 import { ArrayResult } from './Cell/ArrayResult';
 import { DateUtil } from './Utility/DateUtil';
+import { recalculate } from './Workbook/Recalculation';
+
+/** Reference to whole columns (A:C) or whole rows (1:3), without sheet name it refers to the cell's own sheet */
+type DynamicRange = { axis : 'column' | 'row', start : number, end : number, sheetName ?: string };
 
 /**
  * Cell object, hold single value or formula
  */
 export class Cell {
     private _value : any;                               //Cell original value
+    private _dateValue?: Date;                          //Internal UTC Date object for DATE cells
     private _address!: string;                          //Cell address
     private _formula!: string;                          //Cell formula
     private _computed : any;                            //Result of the computed formula
@@ -25,22 +30,20 @@ export class Cell {
     protected remoteDependents : Record<string, Cell> = {}; //Cells registry that depend on this cell from other sheets
 
     /** Dynamic precedents (column/row ranges) */
-    private dynamicPrecedents: {
-        columnRanges?: string[];  // e.g., ["A:A", "B:C"]
-        rowRanges?: string[];     // e.g., ["1:1", "5:10"]
-    } = {};
+    private dynamicPrecedents : DynamicRange[] = [];
 
     /** Flags */
     private _dirty : boolean = false;
     private _calculated : boolean = false;
     private _hasRemotePrecedents : boolean = false;
     private _hasRemoteDependents : boolean = false;
-    private _hasDynamicPrecedents : boolean = false;
 
     /** Array formula properties */
     private _isArrayAnchor : boolean = false;           // Is this the anchor cell of an array formula?
-    private _arrayResult ?: ArrayResult;                 // Array result if this is anchor
     private _spillRange ?: string;                       // Range that this array spills into (e.g., "A1:C3")
+    private _spillCells : Set<Cell> = new Set();         // Cells filled by this anchor
+    private _spillAnchor ?: Cell;                        // Anchor that filled this cell, if any
+    private _createdBySpill : boolean = false;           // Did this cell not exist before it was filled?
 
     protected format!: string;
     protected formatter!: FormatterInterface;
@@ -79,146 +82,252 @@ export class Cell {
     }
 
     /**
-     * Calculate the cell value based on its formula
+     * Calculate the cell value based on its formula, and bring its dependents
+     * up to date (or mark them as dirty when auto-calculate is disabled)
      */
     public calculate() {
-        // If no formula, nothing to calculate
-        if (!this._formula) {
-            this._calculated = true;
-            this._dirty = false;
-            return this._value;
+        const changed = this.evaluate();
+
+        if (changed.length > 0) {
+            recalculate([], changed, this.sheet.autoCalculate);
         }
 
-        try {
-            // Use the sheet's eval method which sets the active sheet context
-            const result = this.sheet.eval(this._formula);
-
-            // Check if result is an ArrayResult
-            if (result instanceof ArrayResult) {
-                return this.handleArrayResult(result);
-            }
-
-            // Check if value changed to mark dependents as dirty
-            const oldValue = this._computed;
-            const valueChanged = oldValue !== result;
-
-            this._computed = result;
-            this._calculated = true;
-            this._dirty = false;
-
-            // Dispatch calculation complete event
-            this.sheet.dispatcher.dispatch(CellEvent.CALCULATED, {
-                cell : this.address,
-                value : this._computed
-            });
-
-            // If value changed, mark dependents as dirty and recalculate if auto-calculate is enabled
-            if (valueChanged) {
-                this._markDependentsAsDirty();
-
-                if (this.sheet.autoCalculate) {
-                    this._recalculateDependents();
-                }
-            }
-
-            return this._computed;
-        } catch (error) {
-            console.error(`Error calculating cell ${this.address}:`, error);
-            this._computed = ErrorType.ERROR;
-            this._calculated = true;
-            this._dirty = false;
-            return this._computed;
-        }
+        return this._formula ? this._computed : this._value;
     }
 
     /**
-     * Handle array formula result - spill into multiple cells
+     * Evaluate the formula of this cell only, without touching its dependents
+     *
+     * @returns cells whose value changed: this cell, and any cell it spilled into
      */
-    private handleArrayResult(arrayResult: ArrayResult): any {
-        // Mark this as array anchor
-        this._isArrayAnchor = true;
-        this._arrayResult = arrayResult;
-
-        // If single value, just return it
-        if (arrayResult.isSingleValue()) {
-            this._computed = arrayResult.getSingleValue();
-            this._calculated = true;
-            this._dirty = false;
-            return this._computed;
-        }
-
-        // Check if we can spill
-        const canSpill = this.checkSpillRange(arrayResult);
-
-        if (!canSpill) {
-            // Return SPILL error
-            this._computed = ErrorType.SPILL;
-            this._calculated = true;
-            this._dirty = false;
-            return this._computed;
-        }
-
-        // Spill the array into cells
-        this.spillArray(arrayResult);
-
-        // Return the value for this anchor cell
-        this._computed = arrayResult.getValue(0, 0);
+    public evaluate() : Cell[] {
         this._calculated = true;
         this._dirty = false;
 
-        return this._computed;
+        if (!this._formula) {
+            return [];
+        }
+
+        let result : any;
+        let changed : Cell[];
+
+        try {
+            result = this.sheet.eval(this._formula);
+        } catch (error) {
+            console.error(`Error calculating cell ${this.address}:`, error);
+            result = ErrorType.ERROR;
+        }
+
+        this._isArrayAnchor = result instanceof ArrayResult;
+
+        if (result instanceof ArrayResult && result.rows * result.cols > 1) {
+            changed = this.spill(result);
+            result = this._spillRange ? result.getValue(0, 0) : ErrorType.SPILL;
+        } else {
+            changed = this.clearSpill();
+            if (result instanceof ArrayResult) {
+                result = result.isSingleValue() ? result.getSingleValue() : ErrorType.INVALID_VAL;
+            }
+        }
+
+        if (this._computed !== result || changed.length > 0) {
+            changed.push(this);
+        }
+
+        this._computed = result;
+
+        // For date type cells, sync internal _dateValue with computed result
+        this._dateValue = undefined;
+        if (this.isDate() && typeof result === 'number' && DateUtil.isValidSerialDate(result)) {
+            const date = DateUtil.serialToDate(result);
+            this._dateValue = new Date(Date.UTC(
+                date.getUTCFullYear(),
+                date.getUTCMonth(),
+                date.getUTCDate(),
+                0, 0, 0, 0
+            ));
+        }
+
+        this.sheet.dispatcher.dispatch(CellEvent.CALCULATED, {
+            cell : this.address,
+            value : this._computed
+        });
+
+        return changed;
     }
 
     /**
-     * Check if the array can spill without blocking
+     * Spill array values into the neighbouring cells. When any of them is
+     * occupied nothing is written, and the spill range is left undefined.
+     *
+     * @returns cells whose value changed
      */
-    private checkSpillRange(arrayResult: ArrayResult): boolean {
-        const {row: startRow, col: startCol} = this.getCellCoordinates(this.address);
+    private spill(arrayResult : ArrayResult) : Cell[] {
+        const {row, col} = this.getCellCoordinates(this.address);
+        const addressAt = (r : number, c : number) => this.coordinatesToAddress(row + r, col + c);
+        const region = {
+            startRow : row,
+            startCol : col,
+            endRow : row + arrayResult.rows - 1,
+            endCol : col + arrayResult.cols - 1
+        };
 
-        // Check each cell in the spill range
         for (let r = 0; r < arrayResult.rows; r++) {
             for (let c = 0; c < arrayResult.cols; c++) {
-                // Skip the anchor cell
                 if (r === 0 && c === 0) continue;
 
-                const targetAddress = this.coordinatesToAddress(startRow + r, startCol + c);
-                const targetCell = this.sheet.getCell(targetAddress);
-
-                // If cell exists and has value or formula, it's blocking
-                if (targetCell && (!targetCell.isEmpty() || targetCell.formula)) {
-                    return false;
+                const target = this.sheet.getCellIfExists(addressAt(r, c));
+                if (target && target._spillAnchor !== this &&
+                    (target._spillAnchor || target.formula || !target.isEmpty())) {
+                    const released = this.clearSpill();
+                    // Remember the wanted range, to retry when the blocking cell is cleared
+                    this.sheet.setSpillRegion(this, region);
+                    return released;
                 }
             }
         }
 
-        return true;
+        const changed : Cell[] = [];
+        const previous = this._spillCells;
+        this._spillCells = new Set();
+
+        for (let r = 0; r < arrayResult.rows; r++) {
+            for (let c = 0; c < arrayResult.cols; c++) {
+                if (r === 0 && c === 0) continue;
+
+                const address = addressAt(r, c);
+                const isNew = !this.sheet.getCellIfExists(address);
+                const target = this.sheet.getCellDirect(address);
+                if (isNew) target._createdBySpill = true;
+                this._spillCells.add(target);
+                previous.delete(target);
+
+                if (target.setSpillValue(this, arrayResult.getValue(r, c))) {
+                    changed.push(target);
+                }
+            }
+        }
+
+        this._spillRange = `${this.address}:${addressAt(arrayResult.rows - 1, arrayResult.cols - 1)}`;
+        this.sheet.setSpillRegion(this, region);
+
+        // The array may have shrunk
+        previous.forEach(cell => {
+            cell.releaseSpillValue();
+            changed.push(cell);
+        });
+
+        return changed;
     }
 
     /**
-     * Spill array values into cells
+     * Empty all cells filled by this anchor
+     *
+     * @returns the emptied cells
      */
-    private spillArray(arrayResult: ArrayResult): void {
-        const {row: startRow, col: startCol} = this.getCellCoordinates(this.address);
-        const endRow = startRow + arrayResult.rows - 1;
-        const endCol = startCol + arrayResult.cols - 1;
+    private clearSpill() : Cell[] {
+        const released = [...this._spillCells];
 
-        // Store spill range
-        this._spillRange = `${this.address}:${this.coordinatesToAddress(endRow, endCol)}`;
+        this._spillCells = new Set();
+        this._spillRange = undefined;
+        this.sheet.setSpillRegion(this, undefined);
 
-        // Spill values into cells
-        for (let r = 0; r < arrayResult.rows; r++) {
-            for (let c = 0; c < arrayResult.cols; c++) {
-                // Skip the anchor cell
-                if (r === 0 && c === 0) continue;
+        released.forEach(cell => cell.releaseSpillValue());
 
-                const targetAddress = this.coordinatesToAddress(startRow + r, startCol + c);
-                const value = arrayResult.getValue(r, c);
+        return released;
+    }
 
-                // Get or create the cell and set its value
-                const cell = this.sheet.getCell(targetAddress);
-                cell.value = value;
-            }
+    /**
+     * Set the value on behalf of an array anchor
+     *
+     * @returns true if anything changed
+     */
+    private setSpillValue(anchor : Cell | undefined, value : any) : boolean {
+        const changed = this._spillAnchor !== anchor || this._value !== value;
+
+        this._spillAnchor = anchor;
+        this._value = value;
+        this._dateValue = undefined;
+
+        if (changed) {
+            this.sheet.dispatcher.dispatch(CellEvent.VALUE_CHANGED, {cell : this.address, value : value});
         }
+
+        return changed;
+    }
+
+    /**
+     * Empty this cell when the anchor no longer reaches it, and drop it from
+     * the sheet if nothing else needs it
+     */
+    private releaseSpillValue() : void {
+        this.setSpillValue(undefined, undefined);
+
+        if (this._createdBySpill && !this.el && Object.keys(this.getDependents()).length === 0) {
+            this.sheet.removeSpillCell(this);
+        }
+    }
+
+    /**
+     * Spill the given values from this cell, as if they came from an array formula
+     *
+     * @returns false if any of the cells is occupied
+     */
+    public spillValues(values : any[][]) : boolean {
+        if (this._spillAnchor) {
+            return false; // Filled by another anchor
+        }
+
+        const arrayResult = ArrayResult.from2DArray(values);
+        const isSingleValue = arrayResult.isSingleValue();
+        const changed = isSingleValue ? this.clearSpill() : this.spill(arrayResult);
+        const success = isSingleValue || this._spillRange !== undefined;
+
+        if (success) {
+            const value = arrayResult.getValue(0, 0);
+            this._isArrayAnchor = true;
+            if (this._formula) {
+                this._computed = value;
+            } else {
+                this._value = value;
+            }
+            changed.push(this);
+            this.sheet.dispatcher.dispatch(CellEvent.VALUE_CHANGED, {cell : this.address, value : value});
+        } else {
+            // There is no formula to retry with
+            this.sheet.setSpillRegion(this, undefined);
+        }
+
+        recalculate([], changed, this.sheet.autoCalculate);
+
+        return success;
+    }
+
+    /**
+     * Empty the cells this anchor spilled into, the anchor keeps its own value
+     */
+    public clearSpillResults() : void {
+        const released = this.clearSpill();
+        this._isArrayAnchor = false;
+        recalculate([], released, this.sheet.autoCalculate);
+    }
+
+    /**
+     * Detach this cell from the workbook when it is removed from its sheet
+     */
+    public dispose() : void {
+        const released = this.clearSpill();
+
+        this.detachPrecedents();
+        this.dynamicPrecedents = [];
+        this.sheet.workbook?.dynamicCells.delete(this);
+
+        if (this._spillAnchor) {
+            this._spillAnchor._spillCells.delete(this);
+            this._spillAnchor = undefined;
+        }
+
+        recalculate([], [this, ...released], false);
     }
 
     /**
@@ -271,10 +380,38 @@ export class Cell {
     }
 
     /**
+     * Check if the value of this cell comes from an array formula in another cell
+     */
+    public isSpillResult(): boolean {
+        return this._spillAnchor !== undefined;
+    }
+
+    /**
+     * Get the address of the anchor cell that spilled into this cell
+     */
+    public getSpillAnchor(): string | null {
+        return this._spillAnchor?.address ?? null;
+    }
+
+    /**
+     * Check if the value will be recreated by the formula of the anchor cell
+     */
+    public isSpilledByFormula(): boolean {
+        return !!this._spillAnchor?.formula;
+    }
+
+    /**
      * Set cell format
      */
     public setFormat(format: string) {
         this.format = format;
+    }
+
+    /**
+     * Get cell format
+     */
+    public getFormat() : string | undefined {
+        return this.format;
     }
 
     /**
@@ -354,6 +491,13 @@ export class Cell {
         const oldFormula = this._formula;
         this._formula = formula;
 
+        // Writing into a spilled range takes the cell over from its anchor
+        if (this._spillAnchor) {
+            this._spillAnchor._spillCells.delete(this);
+            this._spillAnchor = undefined;
+            this._createdBySpill = false;
+        }
+
         // Detect and store dynamic precedents (column/row ranges)
         this.updateDynamicPrecedents(formula);
 
@@ -366,69 +510,36 @@ export class Cell {
             }
         );
 
-        // When formula changes, we need to rebuild dependencies
-        // Remove old precedents
-        const oldPrecedents = this.getPrecedents();
-        if (oldPrecedents) {
-            for (const addr in oldPrecedents) {
-                const precedent = oldPrecedents[addr];
-                if (precedent) {
-                    precedent.removeDependent(this);
-                }
-            }
-        }
+        // Precedents will be rebuilt from the new formula
+        this.detachPrecedents();
 
-        // Clear precedents - they will be rebuilt on next calculation
-        this.precedents = {};
+        // Arrays that want to spill into this cell are blocked by the formula
+        this.sheet.getSpillAnchorsCovering(this).forEach(anchor => anchor.markAsDirty());
 
         // Mark as dirty so it recalculates and rebuilds dependencies on next calculate()
         this.markAsDirty();
 
         // Trigger immediate dependency rebuild if workbook has been built
         if (this.sheet.workbook && formula) {
-            this.rebuildDependencies();
+            this.sheet.rebuildCellDependencies(this);
         }
     }
 
     /**
-     * Rebuild dependencies for this cell based on current formula
+     * Stop following the cells referenced by the previous formula
      */
-    private rebuildDependencies(): void {
-        if (!this._formula) return;
-
-        const builder = new (require('./Workbook/DependencyBuilder').DependencyBuilder)();
-        builder.setWorkbook(this.sheet.workbook);
-
-        const { localDeps, remoteDeps } = builder.getFormulaDependencies(this._formula);
-
-        // Resolve local dependencies
-        const dependencies: Record<string, Cell> = {};
-        for (const address in localDeps) {
-            const precedentCell = this.sheet.getCellDirect(address);
-            if (precedentCell) {
-                dependencies[address] = precedentCell;
-                precedentCell.addDependent(this);
-            }
+    private detachPrecedents() : void {
+        for (const address in this.precedents) {
+            this.precedents[address]?.removeDependent(this);
         }
 
-        this.setPrecedents(dependencies);
-
-        // Handle remote (cross-sheet) dependencies
-        for (const remoteRef in remoteDeps) {
-            try {
-                const { sheetName, cellAddress } = builder.parseRemoteReference(remoteRef);
-                const targetSheet = this.sheet.workbook.getSheet(sheetName);
-                if (targetSheet) {
-                    const targetCell = targetSheet.getCellDirect(cellAddress);
-                    if (targetCell) {
-                        targetCell.addRemoteDependent(this);
-                        this.addRemotePrecedent(targetCell);
-                    }
-                }
-            } catch (e) {
-                // Ignore errors for invalid references
-            }
+        const remoteKey = this.sheet.name + '!' + this.address;
+        for (const key in this.remotePrecedents) {
+            delete this.remotePrecedents[key].remoteDependents[remoteKey];
         }
+
+        this.precedents = {};
+        this.remotePrecedents = {};
     }
 
     /**
@@ -462,8 +573,11 @@ export class Cell {
             case DataType.DATE:
             case DataType.DATETIME:
             case DataType.TIME:
-                // For date types, return the Excel serial number (not converted to Date object)
-                // Users can call getDateValue() to get a JavaScript Date object
+                // For date types with internal dateValue, convert to Excel serial number
+                if (this._dateValue instanceof Date) {
+                    return DateUtil.dateToSerial(this._dateValue);
+                }
+                // Otherwise return the stored value (for backward compatibility)
                 return value;
             case DataType.ERROR:
                 return ErrorType[value as keyof typeof ErrorType];
@@ -486,78 +600,108 @@ export class Cell {
             }
         }
 
-        // Convert date strings to Excel serial numbers for DATE type cells
+        // Forget the previous date, the new value may not be one
+        this._dateValue = undefined;
+
+        // Convert date strings/objects to UTC Date for DATE type cells
         if (this._type === DataType.DATE || this._type === DataType.DATETIME) {
             if (typeof value === 'string' && value.trim() !== '') {
                 try {
                     // Try to parse as ISO date string (YYYY-MM-DD)
-                    // Use local date to avoid timezone issues
                     const parts = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
                     if (parts) {
                         const year = parseInt(parts[1], 10);
                         const month = parseInt(parts[2], 10) - 1; // Month is 0-based
                         const day = parseInt(parts[3], 10);
-                        const date = new Date(year, month, day);
-                        const serial = DateUtil.dateToSerial(date);
-                        value = serial;
+                        // Create UTC date
+                        const date = new Date(Date.UTC(year, month, day, 0, 0, 0, 0));
+                        this._dateValue = date;
+                        value = DateUtil.dateToSerial(date);
                     } else {
                         // Fallback to default Date parsing
                         const date = new Date(value);
                         if (!isNaN(date.getTime())) {
-                            value = DateUtil.dateToSerial(date);
+                            // Convert to UTC (use UTC methods to avoid timezone shifts)
+                            const utcDate = new Date(Date.UTC(
+                                date.getUTCFullYear(),
+                                date.getUTCMonth(),
+                                date.getUTCDate(),
+                                0, 0, 0, 0
+                            ));
+                            this._dateValue = utcDate;
+                            value = DateUtil.dateToSerial(utcDate);
                         }
                     }
                 } catch (e) {
                     // If parsing fails, keep original value
                 }
             } else if (value instanceof Date) {
-                value = DateUtil.dateToSerial(value);
+                // Convert to UTC
+                // When given a Date object, interpret its local date components as the intended date
+                const utcDate = new Date(Date.UTC(
+                    value.getFullYear(),
+                    value.getMonth(),
+                    value.getDate(),
+                    0, 0, 0, 0
+                ));
+                this._dateValue = utcDate;
+                value = DateUtil.dateToSerial(utcDate);
+            } else if (typeof value === 'number' && DateUtil.isValidSerialDate(value)) {
+                // Convert serial date to UTC Date object
+                const date = DateUtil.serialToDate(value);
+                const utcDate = new Date(Date.UTC(
+                    date.getUTCFullYear(),
+                    date.getUTCMonth(),
+                    date.getUTCDate(),
+                    0, 0, 0, 0
+                ));
+                this._dateValue = utcDate;
             }
+        }
+
+        // The formula and everything it spilled are replaced by the value
+        const released = this.clearSpill();
+        if (this._formula) {
+            this.detachPrecedents();
+            this.updateDynamicPrecedents('');
+        }
+
+        // Writing into a spilled range takes the cell over from its anchor
+        if (this._spillAnchor) {
+            this._spillAnchor._spillCells.delete(this);
+            this._spillAnchor = undefined;
+            this._createdBySpill = false;
         }
 
         this._value = value;
         this._formula = '';
+        this._isArrayAnchor = false;
 
         this.sheet.dispatcher.dispatch(CellEvent.VALUE_CHANGED, {cell : this.address, value : value});
 
-        // Mark dependents as dirty regardless of autoCalculate setting
-        this._markDependentsAsDirty();
+        // Dependents are marked as dirty regardless of autoCalculate setting
+        recalculate([], [this, ...released], this.sheet.autoCalculate);
 
-        // Also invalidate any formulas that reference this cell through column/row ranges
-        this.sheet.invalidateDynamicDependents(this.address);
-
-        // Auto-recalculate dependents if autoCalculate is enabled
         if (this.sheet.autoCalculate) {
-            this._recalculateDependents();
-            // After recalculating explicit dependents, recalculate cells with dynamic precedents
             this.sheet.recalculateDirtyCells();
         }
     }
 
     /**
-     * Mark all dependent cells as dirty
+     * Get cells that need to be evaluated again when this cell changes
      */
-    private _markDependentsAsDirty() {
-        const dependents = this.getDependents();
-        for (const address in dependents) {
-            const dependent = dependents[address];
-            dependent.markAsDirty();
-            // Recursively mark their dependents as dirty
-            dependent._markDependentsAsDirty();
-        }
-    }
+    public getAffectedCells() : Cell[] {
+        const affected = new Set<Cell>();
 
-    /**
-     * Recalculate all dependent cells
-     */
-    private _recalculateDependents() {
-        const dependents = this.getDependents();
-        for (const address in dependents) {
-            const dependent = dependents[address];
-            dependent.calculate();
-            // Recursively recalculate their dependents
-            dependent._recalculateDependents();
+        for (const cell of [this as Cell, ...this._spillCells]) {
+            Object.values(cell.getDependents()).forEach(dependent => affected.add(dependent));
+            cell.sheet.getDynamicDependents(cell.address).forEach(dependent => affected.add(dependent));
+            cell.sheet.getSpillAnchorsCovering(cell).forEach(anchor => affected.add(anchor));
         }
+
+        affected.delete(this);
+
+        return [...affected];
     }
 
     public getStringValue() : string {
@@ -577,6 +721,11 @@ export class Cell {
         // Check if cell is a date type
         if (this._type !== DataType.DATE && this._type !== DataType.DATETIME && this._type !== DataType.TIME) {
             return null;
+        }
+
+        // Return internal UTC Date object if available
+        if (this._dateValue instanceof Date) {
+            return this._dateValue;
         }
 
         const val = this.value;
@@ -648,7 +797,17 @@ export class Cell {
         }
 
         this._type = DataType.DATE;
-        this.value = DateUtil.dateToSerial(date);
+        // Store as UTC Date object
+        // When given a Date object, interpret its local date components as the intended date
+        // (e.g., Jan 15 local time should be Jan 15 UTC, not shifted by timezone)
+        const utcDate = new Date(Date.UTC(
+            date.getFullYear(),
+            date.getMonth(),
+            date.getDate(),
+            0, 0, 0, 0
+        ));
+        this._dateValue = utcDate;
+        this.value = DateUtil.dateToSerial(utcDate);
     }
 
     /**
@@ -662,6 +821,15 @@ export class Cell {
         }
 
         this._type = DataType.DATE;
+        // Convert to UTC Date object and store
+        const date = DateUtil.serialToDate(serialDate);
+        const utcDate = new Date(Date.UTC(
+            date.getUTCFullYear(),
+            date.getUTCMonth(),
+            date.getUTCDate(),
+            0, 0, 0, 0
+        ));
+        this._dateValue = utcDate;
         this.value = serialDate;
     }
 
@@ -689,11 +857,33 @@ export class Cell {
     }
 
     public getPrecedents() : Record<string, Cell>|null {
-        if (this._hasDynamicPrecedents) {
+        if (this.hasDynamicPrecedents()) {
             return null;
         } else {
             return this.precedents;
         }
+    }
+
+    /**
+     * Get all cells on the same sheet that have to be calculated before this one,
+     * including formulas inside whole column/row references and anchors of spilled cells
+     */
+    public getCalculationPrecedents() : Cell[] {
+        const result = new Set<Cell>(Object.values(this.precedents));
+
+        if (this.hasDynamicPrecedents()) {
+            for (const address in this.sheet.cells) {
+                const cell = this.sheet.cells[address];
+                if ((cell.formula || cell._spillAnchor) && this.dependsOnAddress(address)) {
+                    result.add(cell);
+                }
+            }
+        }
+
+        [...result].forEach(cell => cell._spillAnchor && result.add(cell._spillAnchor));
+        result.delete(this);
+
+        return [...result];
     }
 
     public setPrecedents(precedents : Record<string, Cell>) {
@@ -738,77 +928,75 @@ export class Cell {
      * Update dynamic precedents by parsing formula for column/row ranges
      */
     private updateDynamicPrecedents(formula: string): void {
-        if (!formula) {
-            this.dynamicPrecedents = {};
-            this._hasDynamicPrecedents = false;
-            return;
-        }
+        this.dynamicPrecedents = [];
 
-        const columnRanges: string[] = [];
-        const rowRanges: string[] = [];
+        // Text between quotes is not a reference
+        const source = (formula || '').replace(/"[^"]*"|'[^']*'/g, '""');
 
-        // Match column ranges: A:A, B:C, etc.
-        const columnPattern = /\b([A-Z]+)\s*:\s*([A-Z]+)\b/g;
+        // Match A:A, $B:$C, 1:1, Sheet1!A:C, but not cell ranges like A1:B2
+        const pattern = /(?:^|[^A-Za-z0-9_$!])(?:([A-Za-z_][A-Za-z0-9_-]*)!)?(?:\$?([A-Z]+)\s*:\s*\$?([A-Z]+)|\$?(\d+)\s*:\s*\$?(\d+))(?![A-Za-z0-9_(])/g;
         let match;
-        while ((match = columnPattern.exec(formula)) !== null) {
-            columnRanges.push(match[0]);
+
+        while ((match = pattern.exec(source)) !== null) {
+            const [, sheetName, startCol, endCol, startRow, endRow] = match;
+            const bounds = startCol
+                ? [this.columnToNumber(startCol), this.columnToNumber(endCol)]
+                : [parseInt(startRow), parseInt(endRow)];
+
+            this.dynamicPrecedents.push({
+                axis : startCol ? 'column' : 'row',
+                start : Math.min(...bounds),
+                end : Math.max(...bounds),
+                sheetName
+            });
         }
 
-        // Match row ranges: 1:1, 5:10, etc. (but not cell ranges like A1:B2)
-        const rowPattern = /\b(\d+)\s*:\s*(\d+)\b/g;
-        while ((match = rowPattern.exec(formula)) !== null) {
-            // Make sure it's not part of a cell range (no letter before the number)
-            const beforeMatch = formula[match.index - 1];
-            if (!beforeMatch || !/[A-Z]/i.test(beforeMatch)) {
-                rowRanges.push(match[0]);
-            }
+        if (this.dynamicPrecedents.length > 0) {
+            this.sheet.workbook?.dynamicCells.add(this);
+        } else {
+            this.sheet.workbook?.dynamicCells.delete(this);
         }
-
-        this.dynamicPrecedents = {};
-        if (columnRanges.length > 0) {
-            this.dynamicPrecedents.columnRanges = columnRanges;
-        }
-        if (rowRanges.length > 0) {
-            this.dynamicPrecedents.rowRanges = rowRanges;
-        }
-
-        this._hasDynamicPrecedents = columnRanges.length > 0 || rowRanges.length > 0;
     }
 
     /**
      * Check if this cell has dynamic precedents
      */
     public hasDynamicPrecedents(): boolean {
-        return this._hasDynamicPrecedents;
+        return this.dynamicPrecedents.length > 0;
     }
 
     /**
      * Check if this cell depends on a specific column
      */
-    public dependsOnColumn(column: string): boolean {
-        if (!this._hasDynamicPrecedents || !this.dynamicPrecedents.columnRanges) {
-            return false;
-        }
-
-        const colNum = this.columnToNumber(column);
-        return this.dynamicPrecedents.columnRanges.some(range => {
-            const [start, end] = range.split(':').map(c => this.columnToNumber(c.trim()));
-            return colNum >= start && colNum <= end;
-        });
+    public dependsOnColumn(column: string, sheetName: string = this.sheet.name): boolean {
+        return this.dependsOnDynamicRange('column', this.columnToNumber(column), sheetName);
     }
 
     /**
      * Check if this cell depends on a specific row
      */
-    public dependsOnRow(row: number): boolean {
-        if (!this._hasDynamicPrecedents || !this.dynamicPrecedents.rowRanges) {
-            return false;
-        }
+    public dependsOnRow(row: number, sheetName: string = this.sheet.name): boolean {
+        return this.dependsOnDynamicRange('row', row, sheetName);
+    }
 
-        return this.dynamicPrecedents.rowRanges.some(range => {
-            const [start, end] = range.split(':').map(r => parseInt(r.trim()));
-            return row >= start && row <= end;
-        });
+    /**
+     * Check if the given address is part of any whole column/row reference in this cell
+     */
+    public dependsOnAddress(address: string, sheetName: string = this.sheet.name): boolean {
+        const match = address.match(/^([A-Z]+)(\d+)$/);
+
+        return !!match && (
+            this.dependsOnColumn(match[1], sheetName) ||
+            this.dependsOnRow(parseInt(match[2]), sheetName)
+        );
+    }
+
+    private dependsOnDynamicRange(axis: 'column' | 'row', index: number, sheetName: string): boolean {
+        return this.dynamicPrecedents.some(range =>
+            range.axis === axis &&
+            (range.sheetName ?? this.sheet.name) === sheetName &&
+            index >= range.start && index <= range.end
+        );
     }
 
     /**

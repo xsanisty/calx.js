@@ -45,6 +45,7 @@ export type SharedContextInterface = {
     getRowRange?: (range: string, sheetName?: string) => any[];
     getColumnRange?: (range: string, sheetName?: string) => any[];
     getNamedRange?: (name: string) => any;
+    getSpillRange?: (cellAddress: string, sheetName?: string) => string | undefined;
 }
 
 export class SharedContext implements SharedContextInterface {
@@ -102,6 +103,11 @@ export class SharedContext implements SharedContextInterface {
         return undefined;
     }
 
+    /** Check if a function was registered with Calx.setFormula */
+    hasCustomFunction(name: string): boolean {
+        return !!this._formulaJSWrapper?.getCustomFunction(name);
+    }
+
     getVariable(name: string, sheetName?: string): any {
         const sheet = sheetName ? this.sheets[sheetName] : this.activeSheet;
         if (sheet) {
@@ -153,10 +159,18 @@ export class SharedContext implements SharedContextInterface {
         return [];
     }
 
-    getNamedRange(name: string): any {
+    getNamedRange(name: string, sheetName?: string): any {
         if (this.workbook) {
-            return this.workbook.nameManager.resolve(name);
+            return this.workbook.nameManager.resolve(name, sheetName || undefined);
         }
         return "#NAME?";
+    }
+
+    /**
+     * Get address of the whole range spilled by an array formula, e.g. "A1:A3" for A1#
+     */
+    getSpillRange(cellAddress: string, sheetName?: string): string | undefined {
+        const sheet = sheetName ? this.sheets[sheetName] : this.activeSheet;
+        return sheet?.getCellIfExists(cellAddress.replace(/\$/g, ''))?.getSpillRange();
     }
 }

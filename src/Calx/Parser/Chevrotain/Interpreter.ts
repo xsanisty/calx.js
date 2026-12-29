@@ -3,12 +3,42 @@ import { CalxLexer, CalxParser } from './Parser';
 import { SharedContext } from '../SharedContext';
 import { ErrorType } from '../../Cell/ErrorType';
 import { ArrayResult } from '../../Cell/ArrayResult';
+import { strToNum } from '../../Utility/Utility';
 
 const parserInstance = new CalxParser();
 
+/**
+ * Functions that take single values, given an array they are applied to each element
+ */
+const ELEMENTWISE_FUNCTIONS = new Set([
+    'ABS', 'SIGN', 'SQRT', 'EXP', 'LN', 'LOG', 'LOG10', 'POWER', 'MOD', 'QUOTIENT', 'INT', 'TRUNC',
+    'ROUND', 'ROUNDUP', 'ROUNDDOWN', 'MROUND', 'CEILING', 'CEIL', 'FLOOR', 'EVEN', 'ODD', 'FACT',
+    'SIN', 'COS', 'TAN', 'ASIN', 'ACOS', 'ATAN', 'ATAN2', 'SINH', 'COSH', 'TANH', 'DEGREES', 'RADIANS',
+    'LEN', 'LOWER', 'UPPER', 'PROPER', 'TRIM', 'LEFT', 'RIGHT', 'MID', 'VALUE', 'TEXT', 'SUBSTITUTE',
+    'REPLACE', 'REPT', 'FIND', 'SEARCH', 'EXACT', 'CHAR', 'CODE',
+    'NOT', 'ISNUMBER', 'ISTEXT', 'ISBLANK', 'ISERROR', 'ISERR', 'ISNA', 'ISLOGICAL', 'ISEVEN', 'ISODD',
+    'YEAR', 'MONTH', 'DAY', 'DATE', 'HOUR', 'MINUTE', 'SECOND', 'WEEKDAY', 'EDATE', 'EOMONTH', 'DAYS'
+]);
+
+/**
+ * Functions that need rows and columns, any other function receives ranges as flat array
+ */
+const TABLE_FUNCTIONS = new Set(['SORT', 'FILTER', 'UNIQUE', 'VLOOKUP', 'HLOOKUP', 'INDEX']);
+
+/** Functions that need to know the rows and columns of an array */
+const SHAPE_FUNCTIONS = new Set(['TRANSPOSE', 'ROWS', 'COLUMNS']);
+
+/** Functions that search their first argument in the second one */
+const SEARCH_FUNCTIONS = new Set(['XLOOKUP', 'XMATCH', 'RANK', 'RANK.EQ', 'RANK.AVG']);
+
+/** Functions that calculate with whole matrices */
+const MATRIX_FUNCTIONS = new Set(['MMULT', 'MDETERM', 'MINVERSE']);
+
 export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructorWithDefaults() {
     private context?: SharedContext;
-    public yy?: SharedContext;
+
+    /** Column count of the flat arrays returned for cell ranges */
+    private rangeColumns: WeakMap<any[], number> = new WeakMap();
 
     constructor() {
         super();
@@ -17,7 +47,6 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
 
     setContext(context: SharedContext) {
         this.context = context;
-        this.yy = context;
     }
 
     getContext(): SharedContext | undefined {
@@ -25,9 +54,6 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
     }
 
     expression(ctx: any) {
-        if (ctx.arrayFormula && ctx.arrayFormula.length > 0) {
-            return this.visit(ctx.arrayFormula[0]);
-        }
         return this.visit(ctx.comparisonExpression[0]);
     }
 
@@ -63,8 +89,8 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
             const rows: any[][] = [];
             let currentRow: any[] = [];
 
-            for (let i = 0; i < ctx.expression.length; i++) {
-                currentRow.push(this.visit(ctx.expression[i]));
+            for (let i = 0; i < ctx.comparisonExpression.length; i++) {
+                currentRow.push(this.visit(ctx.comparisonExpression[i]));
 
                 // Check what separator comes after this expression (if any)
                 if (i < separators.length) {
@@ -86,23 +112,12 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
         }
 
         // Single row array: {1,2,3} or single value {5}
-        const expressions = ctx.expression.map((exp: any) => this.visit(exp));
+        const expressions = ctx.comparisonExpression.map((exp: any) => this.visit(exp));
 
         if (expressions.length === 1) {
             const result = expressions[0];
 
-            // If already an ArrayResult, return it
-            if (result instanceof ArrayResult) {
-                return result;
-            }
-
-            // If array, convert to ArrayResult
-            if (Array.isArray(result)) {
-                return ArrayResult.fromHorizontalArray(result);
-            }
-
-            // Single value
-            return ArrayResult.fromSingleValue(result);
+            return this.toArrayResult(result) ?? ArrayResult.fromSingleValue(result);
         }
 
         // Multiple expressions separated by commas = horizontal array
@@ -120,21 +135,30 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
         const right = this.visit(ctx.rhs[0]);
 
         // Handle different comparison operators
+        let compare: (a: any, b: any) => any;
         if (ctx.GreaterThan) {
-            return left > right;
+            compare = (a, b) => a > b;
         } else if (ctx.LessThan) {
-            return left < right;
+            compare = (a, b) => a < b;
         } else if (ctx.GreaterThanEqual) {
-            return left >= right;
+            compare = (a, b) => a >= b;
         } else if (ctx.LessThanEqual) {
-            return left <= right;
+            compare = (a, b) => a <= b;
         } else if (ctx.Equal) {
-            return left === right;
-        } else if (ctx.NotEqual) {
-            return left !== right;
+            compare = (a, b) => a === b;
+        } else {
+            compare = (a, b) => a !== b;
         }
 
-        return left; // Fallback
+        // Comparing with an error gives that error
+        return this.mapElements([left, right], (a, b) => {
+            if (this.isErrorValue(a)) return a;
+            if (this.isErrorValue(b)) return b;
+
+            // The order of text ignores case as well, "a" can't be equal to "A" and also larger
+            const isText = typeof a === 'string' && typeof b === 'string';
+            return isText ? compare(a.toLowerCase(), b.toLowerCase()) : compare(a, b);
+        });
     }
 
     additionExpression(ctx: any) {
@@ -179,39 +203,76 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
      * Perform array operation - applies operation element-wise if either operand is an array
      */
     private arrayOperation(left: any, right: any, operation: (a: any, b: any) => any): any {
-        // Check for error values first
-        if (this.isError(left)) return left;
-        if (this.isError(right)) return right;
+        return this.mapElements([left, right], (a, b) => {
+            // Check for error values first
+            if (this.isError(a)) return a;
+            if (this.isError(b)) return b;
+            return operation(a, b);
+        });
+    }
 
-        // If neither is an array, just perform the operation
-        if (!Array.isArray(left) && !Array.isArray(right)) {
-            return operation(left, right);
+    /**
+     * Convert ranges and arrays to ArrayResult, returns undefined for a single value
+     */
+    private toArrayResult(value: any): ArrayResult | undefined {
+        if (value instanceof ArrayResult) return value;
+        if (!Array.isArray(value)) return undefined;
+        if (Array.isArray(value[0])) return ArrayResult.from2DArray(value);
+
+        const cols = this.rangeColumns.get(value) ?? 1;
+        if (cols === 1) return ArrayResult.fromVerticalArray(value);
+
+        const rows: any[][] = [];
+        for (let i = 0; i < value.length; i += cols) {
+            rows.push(value.slice(i, i + cols));
+        }
+        return ArrayResult.from2DArray(rows);
+    }
+
+    private hasArray(values: any[]): boolean {
+        return values.some(value => value instanceof ArrayResult || Array.isArray(value));
+    }
+
+    /**
+     * Apply operation to single values, or to each element if any of the values is an array.
+     * Single values, rows and columns are repeated to match the size of the other operands.
+     */
+    private mapElements(values: any[], operation: (...values: any[]) => any): any {
+        if (!this.hasArray(values)) {
+            return operation(...values);
         }
 
-        // Convert to arrays if needed
-        const leftArray = Array.isArray(left) ? left : [left];
-        const rightArray = Array.isArray(right) ? right : [right];
+        const arrays = values.map(value => this.toArrayResult(value) ?? ArrayResult.fromSingleValue(value));
+        const rows = Math.max(...arrays.map(array => array.rows));
+        const cols = Math.max(...arrays.map(array => array.cols));
+        const result: any[][] = [];
 
-        // Determine the result size
-        const resultLength = Math.max(leftArray.length, rightArray.length);
-        const result = [];
-
-        for (let i = 0; i < resultLength; i++) {
-            const leftVal = leftArray[Math.min(i, leftArray.length - 1)];
-            const rightVal = rightArray[Math.min(i, rightArray.length - 1)];
-            result.push(operation(leftVal, rightVal));
+        for (let r = 0; r < rows; r++) {
+            const row: any[] = [];
+            for (let c = 0; c < cols; c++) {
+                const elements = arrays.map(array => {
+                    const sourceRow = array.rows === 1 ? 0 : r;
+                    const sourceCol = array.cols === 1 ? 0 : c;
+                    return sourceRow < array.rows && sourceCol < array.cols
+                        ? array.getValue(sourceRow, sourceCol)
+                        : "#N/A"; // Sizes do not match
+                });
+                row.push(operation(...elements));
+            }
+            result.push(row);
         }
 
-        // Return as ArrayResult if it's an array
-        return ArrayResult.fromVerticalArray(result);
+        return ArrayResult.from2DArray(result);
     }
 
     /**
      * Check if a value is an Excel error
      */
     private isError(value: any): boolean {
+        // FormulaJS reports errors as Error object
+        if (value instanceof Error) return true;
         if (typeof value !== 'string') return false;
-        return /^#[A-Z\/!]+\??$/.test(value); // Matches #NAME?, #REF!, #DIV/0!, etc.
+        return /^#[A-Z0\/!]+\??$/.test(value); // Matches #NAME?, #REF!, #DIV/0!, etc.
     }
 
     concatenationExpression(ctx: any) {
@@ -222,7 +283,7 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
             for (let i = 0; i < ctx.rhs.length; i++) {
                 const rightValue = this.visit(ctx.rhs[i]);
                 // Convert both sides to strings for concatenation
-                result = String(result) + String(rightValue);
+                result = this.mapElements([result, rightValue], (a, b) => String(a) + String(b));
             }
         }
 
@@ -291,7 +352,7 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
         if (ctx.Minus) {
             // Handle unary minus (negation)
             const value = this.visit(ctx.unaryExpression[0]);
-            return -value;
+            return this.mapElements([value], a => this.isError(a) ? a : -a);
         } else {
             // Otherwise, process the atomic expression
             return this.visit(ctx.atomicExpression[0]);
@@ -318,7 +379,7 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
         }
 
         // Handle cell references and variables
-        if (ctx.Variable || ctx.CellRef || ctx.CellRange || ctx.RowRange || ctx.ColumnRange) {
+        if (ctx.Variable || ctx.CellRef || ctx.SpillRef || ctx.CellRange || ctx.RowRange || ctx.ColumnRange) {
             let ref;
             let sheetName = '';
 
@@ -335,6 +396,9 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
             } else if (ctx.CellRef && ctx.CellRef.length > 0) {
                 ref = ctx.CellRef[0].image;
                 return this.resolveCellReference(ref, sheetName);
+            } else if (ctx.SpillRef && ctx.SpillRef.length > 0) {
+                const spillRange = this.context?.getSpillRange(ctx.SpillRef[0].image.slice(0, -1), sheetName);
+                return spillRange ? this.resolveCellRange(spillRange, sheetName) : "#REF!";
             } else if (ctx.CellRange && ctx.CellRange.length > 0) {
                 ref = ctx.CellRange[0].image;
                 return this.resolveCellRange(ref, sheetName);
@@ -345,6 +409,10 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
                 ref = ctx.ColumnRange[0].image;
                 return this.resolveColumnRange(ref, sheetName);
             }
+        }
+
+        if (ctx.arrayFormula) {
+            return this.visit(ctx.arrayFormula[0]);
         }
 
         // Handle function calls
@@ -373,6 +441,25 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
     ifFunctionCall(ctx: any) {
         const condition = this.visit(ctx.condition[0]);
 
+        if (this.hasArray([condition])) {
+            // Only evaluate the branches that are taken by at least one element
+            const tests = this.toArrayResult(condition)!.toFlatArray().filter(test => !this.isErrorValue(test));
+            const whenTrue = tests.some(test => this.isTruthy(test)) ? this.visit(ctx.whenTrue[0]) : null;
+            const whenFalse = ctx.whenFalse && tests.some(test => !this.isTruthy(test))
+                ? this.visit(ctx.whenFalse[0])
+                : false;
+
+            return this.mapElements([condition, whenTrue, whenFalse], (test, a, b) => {
+                if (this.isErrorValue(test)) return test;
+                return this.isTruthy(test) ? a : b;
+            });
+        }
+
+        // An error in the condition is the result, neither branch is evaluated
+        if (this.isErrorValue(condition)) {
+            return condition;
+        }
+
         if (this.isTruthy(condition)) {
             return this.visit(ctx.whenTrue[0]);
         } else if (ctx.whenFalse && ctx.whenFalse.length > 0) {
@@ -385,13 +472,190 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
 
     functionCall(ctx: any) {
         const funcName = ctx.FunctionName[0].image.toUpperCase();
-        const args = [];
+        const args: any[] = [];
+
+        // These only evaluate the arguments they need
+        if (ctx.expression?.length > 1 && !this.context?.hasCustomFunction(funcName)) {
+            if (funcName === 'CHOOSE') return this.choose(ctx.expression);
+            if (funcName === 'IFNA' && ctx.expression.length === 2) return this.ifNotAvailable(ctx.expression);
+        }
 
         // Collect all arguments
         if (ctx.expression) {
             for (const expr of ctx.expression) {
                 args.push(this.visit(expr));
             }
+        }
+
+        // Custom functions with the same name are called as usual
+        if (!this.context?.hasCustomFunction(funcName)) {
+            if (SHAPE_FUNCTIONS.has(funcName) && args.length === 1) {
+                return this.applyShapeFunction(funcName, args[0]);
+            }
+
+            if (SEARCH_FUNCTIONS.has(funcName) && args.length > 1) {
+                return this.applySearchFunction(funcName, args);
+            }
+
+            if (MATRIX_FUNCTIONS.has(funcName)) {
+                return this.applyMatrixFunction(funcName, args);
+            }
+        }
+
+        if (ELEMENTWISE_FUNCTIONS.has(funcName) && this.hasArray(args)) {
+            return this.mapElements(args, (...elements) => {
+                const error = elements.find(element => this.isError(element));
+                if (error !== undefined && !funcName.startsWith('IS')) return error;
+
+                const result = this.invokeFunction(funcName, elements);
+                return result instanceof Error ? result.message : result;
+            });
+        }
+
+        return this.invokeFunction(funcName, args.map(arg => {
+            const array = this.toArrayResult(arg);
+            if (!array) return arg;
+
+            if (TABLE_FUNCTIONS.has(funcName)) {
+                const isLookup = !['SORT', 'FILTER', 'UNIQUE'].includes(funcName);
+                return array.cols === 1 || (isLookup && array.rows === 1) ? array.toFlatArray() : array.values;
+            }
+
+            if (Array.isArray(arg)) return arg;
+            return array.rows === 1 || array.cols === 1 ? array.toFlatArray() : array.values;
+        }));
+    }
+
+    /**
+     * CHOOSE(index, value1, [value2], ...), only the chosen value is evaluated
+     */
+    private choose([index, ...choices]: any[]): any {
+        const toPosition = (value: any): number | string | Error => {
+            if (this.isErrorValue(value)) return value;
+
+            const position = typeof value === 'string' && value.trim() === '' ? NaN : Math.trunc(Number(value));
+            return position >= 1 && position <= choices.length ? position : "#VALUE!";
+        };
+
+        const value = this.visit(index);
+        const array = this.toArrayResult(value);
+
+        if (!array || array.isSingleValue()) {
+            const position = toPosition(array ? array.getSingleValue() : value);
+            return typeof position === 'number' ? this.visit(choices[position - 1]) : position;
+        }
+
+        return this.chooseEach(array.values.map(row => row.map(toPosition)), choices);
+    }
+
+    /**
+     * Get the choice for each position, only the choices that are used are evaluated
+     *
+     * @param positions start at 1, anything that is not a number is an error and becomes the result
+     */
+    private chooseEach(positions: any[][], choices: any[]): any {
+        const chosen = new Set(positions.reduce((all, row) => all.concat(row), []));
+        const values = choices.map((choice, i) => chosen.has(i + 1) ? this.visit(choice) : null);
+
+        return this.mapElements([ArrayResult.from2DArray(positions), ...values], (position, ...elements) =>
+            typeof position === 'number' ? elements[position - 1] : position
+        );
+    }
+
+    /**
+     * IFNA(value, value_if_na), the second argument is only evaluated for #N/A
+     */
+    private ifNotAvailable([expression, fallback]: any[]): any {
+        // #N/A is an Error object when it comes from Formula.js
+        const isNotAvailable = (item: any) => (item instanceof Error ? item.message : item) === '#N/A';
+        const value = this.visit(expression);
+        const array = this.toArrayResult(value);
+
+        if (!array) return isNotAvailable(value) ? this.visit(fallback) : value;
+        if (!array.toFlatArray().some(isNotAvailable)) return value;
+
+        return this.mapElements([array, this.visit(fallback)], (a, b) => isNotAvailable(a) ? b : a);
+    }
+
+    /**
+     * Functions about rows and columns. Formula.js can't tell them, ranges are passed to it as flat arrays
+     */
+    private applyShapeFunction(funcName: string, value: any): any {
+        if (this.isError(value)) return value;
+
+        const array = this.toArrayResult(value) ?? ArrayResult.from2DArray([[value]]);
+
+        if (funcName === 'ROWS') return array.rows;
+        if (funcName === 'COLUMNS') return array.cols;
+        if (array.isSingleValue()) return array.getSingleValue();
+
+        return ArrayResult.from2DArray(
+            Array.from({ length: array.cols }, (_, col) => array.values.map(row => row[col]))
+        );
+    }
+
+    /**
+     * Functions that search their first argument in the second one, for example XLOOKUP
+     */
+    private applySearchFunction(funcName: string, [value, ...rest]: any[]): any {
+        // The arrays to search in and to return from keep their rows and columns
+        const tables = funcName === 'XLOOKUP' ? 2 : 1;
+        const error = rest.slice(0, tables).find(arg => this.isError(arg));
+        if (error !== undefined) return error;
+
+        const args = rest.map((arg, index) => {
+            const array = this.toArrayResult(arg);
+            return index < tables ? (array ? array.values : [[arg]]) : (array ? array.values[0][0] : arg);
+        });
+
+        const search = (item: any) => this.isError(item) ? item : this.invokeFunction(funcName, [item, ...args]);
+        const values = this.toArrayResult(value);
+
+        if (!values || values.isSingleValue()) {
+            const result = search(values ? values.getSingleValue() : value);
+            return Array.isArray(result) ? ArrayResult.from2DArray(result) : result;
+        }
+
+        // Search each value, there is only place for one result
+        return ArrayResult.from2DArray(values.values.map(row => row.map(item => {
+            const result = search(item);
+            return result instanceof ArrayResult ? result.values[0][0] : Array.isArray(result) ? result[0][0] : result;
+        })));
+    }
+
+    /**
+     * Functions that take matrices, for example MMULT. An error in one of the cells is the result
+     */
+    private applyMatrixFunction(funcName: string, args: any[]): any {
+        const matrices = args.map(arg => this.toArrayResult(arg)?.values ?? [[arg]]);
+
+        for (const matrix of matrices) {
+            for (const row of matrix) {
+                const error = row.find(value => this.isError(value));
+                if (error !== undefined) return error;
+            }
+        }
+
+        const result = this.invokeFunction(funcName, matrices);
+        if (!Array.isArray(result)) return result;
+
+        const array = ArrayResult.from2DArray(result);
+        return array.isSingleValue() ? array.getSingleValue() : array;
+    }
+
+    private invokeFunction(funcName: string, args: any[]): any {
+        // Errors can be text, which Formula.js does not recognize
+        if (args.length === 1 && ['ISERROR', 'ISERR', 'ISNA'].includes(funcName)) {
+            const value = args[0] instanceof Error ? args[0].message : args[0];
+            const isError = this.isErrorValue(value) || (typeof value === 'number' && !isFinite(value));
+
+            if (funcName === 'ISNA') return value === '#N/A';
+            return isError && (funcName === 'ISERROR' || value !== '#N/A');
+        }
+
+        // Without significance, round down to integer
+        if (funcName === 'FLOOR' && args.length === 1) {
+            args = [args[0], 1];
         }
 
         // Prioritize callFunction to ensure ArrayResult wrapping for dynamic arrays
@@ -441,6 +705,9 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
     ifErrorFunctionCall(ctx: any) {
         try {
             const value = this.visit(ctx.value[0]);
+            if (this.hasArray([value])) {
+                return this.mapElements([value, this.visit(ctx.valueIfError[0])], (a, b) => this.isErrorValue(a) ? b : a);
+            }
             // Check if the result is an error value
             if (this.isErrorValue(value)) {
                 return this.visit(ctx.valueIfError[0]);
@@ -458,6 +725,12 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
 
         for (let i = 0; i < conditions.length; i++) {
             const condition = this.visit(conditions[i]);
+
+            // An error stops the search, unless an earlier condition was true
+            if (this.isErrorValue(condition)) {
+                return condition;
+            }
+
             if (this.isTruthy(condition)) {
                 return this.visit(values[i]);
             }
@@ -468,24 +741,41 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
     }
 
     switchFunctionCall(ctx: any) {
-        const expression = this.visit(ctx.expression[0]);
-        const values = ctx.value;
-        const results = ctx.result;
+        // Pairs of a value and a result, and a default when one argument is left
+        const values = ctx.argument.filter((_: any, i: number) => i % 2 === 0);
+        const choices = ctx.argument.filter((_: any, i: number) => i % 2 === 1);
+        const hasDefault = values.length > choices.length;
+        if (hasDefault) choices.push(values.pop());
 
-        for (let i = 0; i < values.length; i++) {
-            const value = this.visit(values[i]);
-            if (expression === value) {
-                return this.visit(results[i]);
+        const cases: any[] = [];
+
+        // Find the position of the result, cases after the match are not evaluated
+        const toPosition = (value: any): any => {
+            if (this.isErrorValue(value)) return value;
+
+            for (let i = 0; i < values.length; i++) {
+                if (i === cases.length) cases.push(this.visit(values[i]));
+                if (this.isErrorValue(cases[i])) return cases[i];
+                if (this.isSameValue(value, cases[i])) return i + 1;
             }
+
+            return hasDefault ? choices.length : "#N/A";
+        };
+
+        const value = this.visit(ctx.expression[0]);
+        const array = this.toArrayResult(value);
+
+        if (!array || array.isSingleValue()) {
+            const position = toPosition(array ? array.getSingleValue() : value);
+            return typeof position === 'number' ? this.visit(choices[position - 1]) : position;
         }
 
-        // If no match and default is provided, return default
-        if (ctx.default && ctx.default.length > 0) {
-            return this.visit(ctx.default[0]);
-        }
+        return this.chooseEach(array.values.map(row => row.map(toPosition)), choices);
+    }
 
-        // If no match and no default, return #N/A
-        return "#N/A";
+    /** Text is the same regardless of case, like in Excel */
+    private isSameValue(a: any, b: any): boolean {
+        return typeof a === 'string' && typeof b === 'string' ? a.toLowerCase() === b.toLowerCase() : a === b;
     }
 
     arrayExpression(ctx: any) {
@@ -522,7 +812,7 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
         if (this.context && typeof this.context.getNamedRange === 'function') {
             // Check if the workbook has this named range
             if (this.context.workbook?.nameManager.has(name)) {
-                return this.context.getNamedRange(name);
+                return this.context.getNamedRange(name, sheetName);
             }
         }
 
@@ -542,7 +832,10 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
 
     private resolveCellRange(range: string, sheetName: string = ''): any {
         if (this.context && typeof this.context.getCellRange === 'function') {
-            return this.context.getCellRange(range, sheetName);
+            const values = this.context.getCellRange(range, sheetName);
+            const [start, end] = range.replace(/[$\d]/g, '').split(':').map(strToNum);
+            this.rangeColumns.set(values, Math.abs(end - start) + 1);
+            return values;
         }
         return "#REF!";
     }
@@ -575,11 +868,13 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
     }
 
     private isErrorValue(value: any): boolean {
+        // FormulaJS reports errors as Error object
+        if (value instanceof Error) return true;
         if (typeof value !== 'string') return false;
 
         const errorValues = [
             "#DIV/0!", "#N/A", "#NAME?", "#NULL!",
-            "#NUM!", "#REF!", "#VALUE!", "#ERROR!"
+            "#NUM!", "#REF!", "#VALUE!", "#SPILL!", "#ERROR!"
         ];
 
         return errorValues.includes(value);
@@ -672,6 +967,9 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
 
             case "OR":
                 return args.some(val => this.isTruthy(val));
+
+            case "CEIL":
+                return Math.ceil(Number(args[0]));
 
             default:
                 return "#NAME?"; // Unknown function

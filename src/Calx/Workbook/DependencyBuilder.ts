@@ -6,10 +6,10 @@ import { Workbook } from "../Workbook";
 
 export class DependencyBuilder {
     private patterns : Record<string, RegExp> = {
-        remoteColumnRange   : /\#?[A-Za-z0-9_]+\s*!\s*[A-Za-z]+\s*:\s*[A-Za-z]+/g,
-        remoteRowRange      : /\#?[A-Za-z0-9_]+\s*!\s*[0-9]+\s*:\s*[0-9]+/g,
-        remoteCellRange     : /\#?[A-Za-z0-9_]+\s*!\s*[A-Za-z]+[0-9]+\s*:\s*[A-Za-z]+[0-9]+/g,
-        remoteCell          : /\#?[A-Za-z0-9_]+\s*!\s*[A-Za-z]+[0-9]+/g,
+        remoteColumnRange   : /\#?[A-Za-z_][A-Za-z0-9_-]*\s*!\s*[A-Za-z]+\s*:\s*[A-Za-z]+/g,
+        remoteRowRange      : /\#?[A-Za-z_][A-Za-z0-9_-]*\s*!\s*[0-9]+\s*:\s*[0-9]+/g,
+        remoteCellRange     : /\#?[A-Za-z_][A-Za-z0-9_-]*\s*!\s*[A-Za-z]+[0-9]+\s*:\s*[A-Za-z]+[0-9]+/g,
+        remoteCell          : /\#?[A-Za-z_][A-Za-z0-9_-]*\s*!\s*[A-Za-z]+[0-9]+/g,
         columnRange         : /[A-Za-z]+\s*:\s*[A-Za-z]+/g,
         rowRange            : /[0-9]+\s*:\s*[0-9]+/g,
         cellRange           : /[A-Za-z]+[0-9]+\s*:\s*[A-Za-z]+[0-9]+/g,
@@ -31,7 +31,7 @@ export class DependencyBuilder {
         // Build dependencies for each cell
         cells.each((cell : Cell) => {
             if (cell.formula) {
-                const { localDeps, remoteDeps } = this.getFormulaDependencies(cell.formula);
+                const { localDeps, remoteDeps } = this.getFormulaDependencies(cell.formula, sheet?.name);
 
                 // Resolve local addresses to actual Cell objects
                 const dependencies: Record<string, Cell> = {};
@@ -62,6 +62,8 @@ export class DependencyBuilder {
                             if (remoteSheet) {
                                 const remoteCellObj = remoteSheet.getCellDirect(cellAddress);
                                 if (remoteCellObj) {
+                                    // Add remote precedent to this cell
+                                    cell.addRemotePrecedent(remoteCellObj);
                                     // Add this cell as a remote dependent of the precedent cell
                                     remoteCellObj.addRemoteDependent(cell);
                                 }
@@ -80,19 +82,43 @@ export class DependencyBuilder {
     public parseRemoteReference(remoteRef: string): { sheetName: string, cellAddress: string } {
         // Remove # prefix if present
         const cleanRef = remoteRef.replace(/^#/, '').trim();
-        const parts = cleanRef.split('!');
+        const separator = cleanRef.lastIndexOf('!');
         return {
-            sheetName: parts[0].trim(),
-            cellAddress: parts[1].trim()
+            sheetName: cleanRef.slice(0, separator).trim(),
+            cellAddress: cleanRef.slice(separator + 1).trim()
         };
     }
 
-    public getFormulaDependencies(formula : string) : { localDeps: Record<string, boolean>, remoteDeps: Record<string, boolean> } {
+    /**
+     * Find words that may be a name, with the sheet in front of it if there is one
+     */
+    private matchNames(formula: string): RegExpExecArray[] {
+        const pattern = /(?:([A-Za-z_][A-Za-z0-9_-]*)!)?([A-Za-z_][A-Za-z0-9_\.]*)/g;
+        const matches: RegExpExecArray[] = [];
+        let match: RegExpExecArray | null;
+
+        while ((match = pattern.exec(formula))) {
+            matches.push(match);
+        }
+
+        return matches;
+    }
+
+    /**
+     * Get the cells a formula depends on
+     *
+     * @param formula the formula
+     * @param sheetName sheet of the formula
+     * @param visitedNames names that are being resolved, to stop at names that refer to each other
+     */
+    public getFormulaDependencies(formula : string, sheetName?: string, visitedNames: string[] = []) : { localDeps: Record<string, boolean>, remoteDeps: Record<string, boolean> } {
         const localDeps: Record<string, boolean> = {};
         const remoteDeps: Record<string, boolean> = {};
 
         // Remove leading '=' if present
-        let cleanFormula = formula.startsWith('=') ? formula.substring(1) : formula;
+        // and $ markers, absolute references depend on the same cells as relative ones
+        let cleanFormula = (formula.startsWith('=') ? formula.substring(1) : formula).replace(/\$/g, '');
+        const originalFormula = cleanFormula; // Keep original for function detection
 
         // Process patterns in order, replacing matched portions to prevent overlapping matches
         // Order matters: match more specific patterns first (e.g., ranges before individual cells)
@@ -156,7 +182,7 @@ export class DependencyBuilder {
         if (cellMatches) {
             cellMatches.forEach(match => {
                 // Filter out function names and keywords
-                if (!this.isFunctionOrKeyword(match)) {
+                if (!this.isFunctionOrKeyword(match, originalFormula)) {
                     localDeps[match] = true;
                 }
             });
@@ -166,38 +192,29 @@ export class DependencyBuilder {
         // After removing all other patterns, check remaining identifiers against named ranges
         if (this.workbook) {
             // Extract potential named range identifiers (words that aren't functions)
-            const identifierMatches = cleanFormula.match(/[A-Za-z_][A-Za-z0-9_\.]*/g);
-            if (identifierMatches) {
-                identifierMatches.forEach(identifier => {
-                    // Skip if it's a function or keyword
-                    if (this.isFunctionOrKeyword(identifier)) {
-                        return;
-                    }
+            for (const [, namedSheet, identifier] of this.matchNames(cleanFormula)) {
+                // Skip if it's a function or keyword
+                if (visitedNames.includes(identifier) || this.isFunctionOrKeyword(identifier, originalFormula)) {
+                    continue;
+                }
 
-                    // Check if it's a named range
-                    if (this.workbook!.nameManager.has(identifier)) {
-                        const reference = this.workbook!.nameManager.getReference(identifier);
-                        if (reference) {
-                            // Check if it's a remote reference (contains !)
-                            if (reference.includes('!')) {
-                                // It's a cross-sheet reference
-                                remoteDeps[reference] = true;
-                            } else {
-                                // Parse the reference to extract cell addresses
-                                if (reference.includes(':')) {
-                                    // It's a range
-                                    const addresses = this.expandCellRange(reference);
-                                    addresses.forEach(addr => {
-                                        localDeps[addr] = true;
-                                    });
-                                } else if (/^[A-Z]+[0-9]+$/.test(reference)) {
-                                    // It's a single cell
-                                    localDeps[reference] = true;
-                                }
-                            }
-                        }
+                const definition = this.workbook.nameManager.get(identifier, namedSheet || sheetName);
+                if (!definition) continue;
+
+                // A name depends on everything its reference depends on
+                const targetSheet = definition.sheetName || sheetName;
+                const dependencies = this.getFormulaDependencies(
+                    definition.reference, targetSheet, [...visitedNames, identifier]
+                );
+
+                Object.assign(remoteDeps, dependencies.remoteDeps);
+                for (const address in dependencies.localDeps) {
+                    if (targetSheet === sheetName) {
+                        localDeps[address] = true;
+                    } else {
+                        remoteDeps[targetSheet + '!' + address] = true;
                     }
-                });
+                }
             }
         }
 
@@ -207,13 +224,23 @@ export class DependencyBuilder {
         return { localDeps, remoteDeps };
     }
 
-    private isFunctionOrKeyword(text: string): boolean {
-        const keywords = [
-            'SUM', 'AVERAGE', 'MAX', 'MIN', 'COUNT', 'IF', 'AND', 'OR',
-            'VLOOKUP', 'HLOOKUP', 'INDEX', 'MATCH', 'CONCATENATE',
-            'TRUE', 'FALSE', 'NULL'
-        ];
-        return keywords.includes(text.toUpperCase());
+    /**
+     * Check if text is a function or keyword
+     * Functions are detected by the pattern FUNCNAME(...)
+     * Keywords are checked against a static list
+     */
+    private isFunctionOrKeyword(text: string, formula: string): boolean {
+        // Static keywords that are not functions
+        const keywords = ['TRUE', 'FALSE', 'NULL'];
+
+        if (keywords.includes(text.toUpperCase())) {
+            return true;
+        }
+
+        // Check if this text appears followed by an opening parenthesis in the formula
+        // This indicates it's a function call
+        const funcPattern = new RegExp(`\\b${text}\\s*\\(`, 'i');
+        return funcPattern.test(formula);
     }
 
     /**

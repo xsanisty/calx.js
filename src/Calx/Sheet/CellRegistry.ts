@@ -1,3 +1,4 @@
+import type { DataType } from "../Cell/DataType";
 import { Cell } from "../Cell";
 import { Sheet } from "../Sheet";
 import { EventDispatcher } from "../Utility/EventDispatcher";
@@ -22,6 +23,7 @@ export class CellRegistry {
 
     public remove (cell : Cell) {
         delete this.cells[cell.address];
+        cell.dispose();
 
         this.event.dispatch(SheetEvent.CELL_REMOVED, {cell : cell});
     }
@@ -43,11 +45,27 @@ export class CellRegistry {
     }
 
     public create (address : string, data : CellData) : Cell {
-        if (this.has(address)) {
+        const existing = this.has(address) ? this.cells[address] : undefined;
+
+        // A cell filled by an array formula can be taken over
+        if (existing && !existing.isSpillResult()) {
             throw new Error(`Cell ${address} already exists`);
         }
 
-        const cell = new Cell(address, this.sheet, data.type);
+        const type = data.type as DataType | undefined;
+        const cell = existing ?? new Cell(address, this.sheet, type);
+
+        if (existing && type) {
+            existing.type = type;
+        }
+
+        // Register the cell first, setting the value may trigger calculation that looks it up
+        this.cells[cell.address] = cell;
+
+        // Add cell to registry FIRST, before setting any properties
+        // This prevents issues where setting a value triggers auto-calculation
+        // which might reference this cell before it's fully initialized
+        this.cells[cell.address] = cell;
 
         // Set cell properties from data
         if (data.formula) {
@@ -64,8 +82,6 @@ export class CellRegistry {
             cell.setFormatter(data.formatter);
         }
 
-        this.cells[cell.address] = cell;
-
         this.event.dispatch(SheetEvent.CELL_CREATED, {cell : cell});
 
         return cell;
@@ -80,7 +96,9 @@ export class CellRegistry {
     }
 
     public clear () {
+        const removed = Object.values(this.cells);
         this.cells = {};
+        removed.forEach(cell => cell.dispose());
     }
 
     public each (callback : (cell : Cell) => void) {

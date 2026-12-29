@@ -9,5 +9,5 @@
         "moduleResolution": "node",
         "lib": ["es2017", "DOM"],
     },
-    "exclude": ["**/oldsrc", "**/dist", "**/node_modules", "**/legacy"]
+    "exclude": ["site", "**/oldsrc", "**/dist", "**/node_modules", "**/legacy"]
 }

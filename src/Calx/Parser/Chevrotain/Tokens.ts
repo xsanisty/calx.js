@@ -40,6 +40,12 @@ const CellRef = createToken({
     pattern: /\$?[A-Za-z]+\$?\d+/
 });
 
+// Spill range reference operator (e.g., A1#)
+const SpillRef = createToken({
+    name: "SpillRef",
+    pattern: /\$?[A-Za-z]+\$?\d+#/
+});
+
 const StringLiteral = createToken({
     name: "StringLiteral",
     pattern: /(["'])(?:(?!\1).)*\1/  // Matches either quote style and captures everything between matching quotes
@@ -52,8 +58,8 @@ const Concat = createToken({
 
 const FunctionName = createToken({
     name: "FunctionName",
-    pattern: /[A-Za-z]+(?=\()/i,  // Added 'i' flag for case insensitive
-    longer_alt: CellRef  // In case the pattern matches a cell reference
+    // Names like LOG10 look like a cell, the bracket tells them apart. Other tokens exist for the excluded names
+    pattern: /(?!(?:IF|IFERROR|IFS|SWITCH|TRUE|FALSE|NULL)\()[A-Z_][A-Z0-9_.]*(?=\()/i
 });
 
 const WhiteSpace = createToken({ name: "WhiteSpace", pattern: /\s+/, group: Lexer.SKIPPED });
@@ -99,7 +105,7 @@ const RangeIntersect = createToken({ name: "RangeIntersect", pattern: / +/ }); /
 // Add error constants
 const ErrorConstant = createToken({
     name: "ErrorConstant",
-    pattern: /#(DIV\/0!|N\/A|NAME\?|NULL!|NUM!|REF!|VALUE!|#SPILL!)/
+    pattern: /#(DIV\/0!|N\/A|NAME\?|NULL!|NUM!|REF!|VALUE!|SPILL!)/
 });
 
 // Add special function tokens
@@ -148,11 +154,14 @@ export const allTokens = [
     LParen, RParen, LCurly, RCurly,
     Comma, ArrayRowSep, // Single instance of ArrayRowSep
 
+    FunctionName,   // Before references, needs an opening bracket after the name
+
     // References and ranges (order important for matching)
     SheetName,      // Include SheetName token here
     ColumnRange,    // Try column range first
     RowRange,       // Then row range
     CellRange,      // Then cell range
+    SpillRef,       // Spill reference (A1#) before plain cell ref
     CellRef,        // Then cell reference
     RangeIntersect, // Then range intersection
 
@@ -164,7 +173,6 @@ export const allTokens = [
     // Functions and keywords
     IfFunction, IfErrorFunction, IfsFunction, SwitchFunction,
     TrueKeyword, FalseKeyword, NullKeyword,
-    FunctionName,
 
     // References and variables
     Variable
@@ -173,7 +181,7 @@ export const allTokens = [
 export const CalxTokens = {
     Plus, Minus, Mult, Div, LParen, RParen, Comma,
     RowRange, NumberLiteral, Variable, SheetName,
-    CellRange, CellRef, StringLiteral, Concat,
+    CellRange, CellRef, SpillRef, StringLiteral, Concat,
     FunctionName, WhiteSpace, GreaterThan, LessThan,
     GreaterThanEqual, LessThanEqual, Equal, NotEqual,
     IfFunction, TrueKeyword, FalseKeyword, NullKeyword,

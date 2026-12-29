@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>React components - Calx.js examples</title>
+    <link rel="stylesheet" href="../../../docs/docs.css">
+    <link rel="stylesheet" href="../../../examples/styles.css">
+    <script src="../../../examples/navigation.js"></script>
+</head>
+<body>
+    <main>
+        <h1>React components</h1>
+        <p class="intro">Each block is one sheet in the same workbook.</p>
+        <div id="root"></div>
+    </main>
+
+    <!-- Load Calx.js -->
+    <script src="../../../dist/index.js"></script>
+
+    <!-- Load React and ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+
+    <!-- Load the Calx.js components, built with: npm run build -->
+    <script src="../dist/index.umd.js"></script>
+
+    <script>
+        const { Calx, Workbook, Sheet } = CalxReact;
+        const { createElement: h } = React;
+
+        function App() {
+            return h(Calx, { autoCalculate: true },
+                h(Workbook, { name: 'main' },
+
+                    // Example 1: Simple Calculator
+                    h(Sheet, { name: 'Calculator' },
+                        h('div', { className: 'example' },
+                            h('h2', null, 'Simple Calculator'),
+                            h('div', { className: 'form-group' },
+                                h('label', null, 'Value A:'),
+                                h('input', { 'data-cell': 'A1', type: 'number', defaultValue: '10' })
+                            ),
+                            h('div', { className: 'form-group' },
+                                h('label', null, 'Value B:'),
+                                h('input', { 'data-cell': 'B1', type: 'number', defaultValue: '20' })
+                            ),
+                            h('div', { className: 'form-group' },
+                                h('label', null, 'Sum (A1 + B1):'),
+                                h('span', { 'data-cell': 'C1', 'data-formula': 'A1+B1', className: 'result' })
+                            ),
+                            h('div', { className: 'form-group' },
+                                h('label', null, 'Product (A1 * B1):'),
+                                h('span', { 'data-cell': 'D1', 'data-formula': 'A1*B1', className: 'result' })
+                            ),
+                            h('div', { className: 'form-group' },
+                                h('label', null, 'Average:'),
+                                h('span', { 'data-cell': 'E1', 'data-formula': 'AVERAGE(A1,B1)', className: 'result' })
+                            )
+                        )
+                    ),
+
+                    // Example 2: Shopping Cart
+                    h(Sheet, { name: 'Shopping' },
+                        h('div', { className: 'example' },
+                            h('h2', null, 'Shopping Cart'),
+                            h('div', { className: 'container' },
+                                h('div', null,
+                                    h('label', null, 'Product Name:'),
+                                    h('input', { 'data-cell': 'F1', defaultValue: 'Laptop', 'data-type': 'text' })
+                                ),
+                                h('div', null,
+                                    h('label', null, 'Price:'),
+                                    h('input', { 'data-cell': 'G1', type: 'number', defaultValue: '999', 'data-type': 'number' })
+                                ),
+                                h('div', null,
+                                    h('label', null, 'Quantity:'),
+                                    h('input', { 'data-cell': 'H1', type: 'number', defaultValue: '2', 'data-type': 'number' })
+                                )
+                            ),
+                            h('div', { className: 'form-group' },
+                                h('label', null, 'Subtotal:'),
+                                h('span', { 'data-cell': 'I1', 'data-formula': 'G1*H1', 'data-format': 'currency', className: 'result' })
+                            ),
+                            h('div', { className: 'form-group' },
+                                h('label', null, 'Tax (8%):'),
+                                h('span', { 'data-cell': 'J1', 'data-formula': 'I1*0.08', 'data-format': 'currency', className: 'result' })
+                            ),
+                            h('div', { className: 'form-group' },
+                                h('label', null, 'Total:'),
+                                h('span', { 'data-cell': 'K1', 'data-formula': 'I1+J1', 'data-format': 'currency', className: 'result' })
+                            )
+                        )
+                    ),
+
+                    // Example 3: Date Calculations
+                    h(Sheet, { name: 'Dates' },
+                        h('div', { className: 'example' },
+                            h('h2', null, 'Date Calculations'),
+                            h('div', { className: 'form-group' },
+                                h('label', null, 'Start Date:'),
+                                h('input', { 'data-cell': 'L1', type: 'date', defaultValue: '2024-01-15', 'data-type': 'date' })
+                            ),
+                            h('div', { className: 'form-group' },
+                                h('label', null, 'Days to Add:'),
+                                h('input', { 'data-cell': 'M1', type: 'number', defaultValue: '30' })
+                            ),
+                            h('div', { className: 'form-group' },
+                                h('label', null, 'End Date:'),
+                                h('span', { 'data-cell': 'N1', 'data-formula': 'L1+M1', 'data-format': 'date', className: 'result' })
+                            ),
+                            h('div', { className: 'form-group' },
+                                h('label', null, 'Days Between:'),
+                                h('span', { 'data-cell': 'O1', 'data-formula': 'N1-L1', className: 'result' })
+                            )
+                        )
+                    ),
+
+                    // Example 4: Statistics
+                    h(Sheet, { name: 'Statistics' },
+                        h('div', { className: 'example' },
+                            h('h2', null, 'Statistical Functions'),
+                            h('div', { className: 'form-group' },
+                                h('label', null, 'Values:'),
+                                h('div', { className: 'inputs' },
+                                    h('input', { 'data-cell': 'P1', type: 'number', defaultValue: '10' }),
+                                    h('input', { 'data-cell': 'P2', type: 'number', defaultValue: '20' }),
+                                    h('input', { 'data-cell': 'P3', type: 'number', defaultValue: '30' }),
+                                    h('input', { 'data-cell': 'P4', type: 'number', defaultValue: '40' }),
+                                    h('input', { 'data-cell': 'P5', type: 'number', defaultValue: '50' })
+                                )
+                            ),
+                            h('div', { className: 'form-group' },
+                                h('label', null, 'SUM:'),
+                                h('span', { 'data-cell': 'Q1', 'data-formula': 'SUM(P1:P5)', className: 'result' })
+                            ),
+                            h('div', { className: 'form-group' },
+                                h('label', null, 'AVERAGE:'),
+                                h('span', { 'data-cell': 'Q2', 'data-formula': 'AVERAGE(P1:P5)', className: 'result' })
+                            ),
+                            h('div', { className: 'form-group' },
+                                h('label', null, 'MAX:'),
+                                h('span', { 'data-cell': 'Q3', 'data-formula': 'MAX(P1:P5)', className: 'result' })
+                            ),
+                            h('div', { className: 'form-group' },
+                                h('label', null, 'MIN:'),
+                                h('span', { 'data-cell': 'Q4', 'data-formula': 'MIN(P1:P5)', className: 'result' })
+                            ),
+                            h('div', { className: 'form-group' },
+                                h('label', null, 'STDEV:'),
+                                h('span', { 'data-cell': 'Q5', 'data-formula': 'STDEV(P1:P5)', className: 'result' })
+                            )
+                        )
+                    ),
+
+                    // Example 5: Cross-Sheet References
+                    h(Sheet, { name: 'Source' },
+                        h('div', { className: 'example' },
+                            h('h2', null, 'Cross-Sheet References - Source'),
+                            h('div', { className: 'form-group' },
+                                h('label', null, 'Price per Unit:'),
+                                h('input', { 'data-cell': 'A1', type: 'number', defaultValue: '50' })
+                            ),
+                            h('div', { className: 'form-group' },
+                                h('label', null, 'Tax Rate (%):'),
+                                h('input', { 'data-cell': 'A2', type: 'number', defaultValue: '10' })
+                            ),
+                            h('div', { className: 'form-group' },
+                                h('label', null, 'Discount (%):'),
+                                h('input', { 'data-cell': 'A3', type: 'number', defaultValue: '5' })
+                            )
+                        )
+                    ),
+
+                    h(Sheet, { name: 'Calculation' },
+                        h('div', { className: 'example' },
+                            h('h2', null, 'Cross-Sheet References - Calculation'),
+                            h('div', { className: 'form-group' },
+                                h('label', null, 'Units:'),
+                                h('input', { 'data-cell': 'B1', type: 'number', defaultValue: '10' })
+                            ),
+                            h('div', { className: 'form-group' },
+                                h('label', null, 'Subtotal (Source!A1 * B1):'),
+                                h('span', { 'data-cell': 'B2', 'data-formula': 'Source!A1*B1', 'data-format': 'currency', className: 'result' })
+                            ),
+                            h('div', { className: 'form-group' },
+                                h('label', null, 'Tax (B2 * Source!A2 / 100):'),
+                                h('span', { 'data-cell': 'B3', 'data-formula': 'B2*Source!A2/100', 'data-format': 'currency', className: 'result' })
+                            ),
+                            h('div', { className: 'form-group' },
+                                h('label', null, 'Discount (B2 * Source!A3 / 100):'),
+                                h('span', { 'data-cell': 'B4', 'data-formula': 'B2*Source!A3/100', 'data-format': 'currency', className: 'result' })
+                            ),
+                            h('div', { className: 'form-group' },
+                                h('label', null, 'Total (B2 + B3 - B4):'),
+                                h('span', { 'data-cell': 'B5', 'data-formula': 'B2+B3-B4', 'data-format': 'currency', className: 'result' })
+                            )
+                        )
+                    )
+                )
+            );
+        }
+
+        const container = document.getElementById('root');
+        const root = ReactDOM.createRoot(container);
+        root.render(h(App));
+    </script>
+</body>
+</html>

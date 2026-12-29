@@ -157,6 +157,31 @@ workbook.nameManager.clear();
 workbook.nameManager.define('Name', 'NewReference');
 ```
 
+### Names of a sheet
+
+The third argument of `define()` ties a name to a sheet. The reference then points to that sheet, also when a formula in another sheet uses the name. Names from `data-var` are defined this way.
+
+```typescript
+workbook.nameManager.define('Rate', 'A1', 'Config');
+```
+
+Several sheets can define the same name. A formula uses the definition of its own sheet first, then the one without a sheet, then the last one defined by another sheet. `Config!Rate` picks the definition of `Config`.
+
+### Export
+
+`workbook.exportJSON()` includes all names under `variables`, and `loadData()` restores them:
+
+```json
+{
+    "variables": {
+        "Sales": "Data!A1:A10",
+        "Rate": { "reference": "A1", "sheetName": "Config" }
+    }
+}
+```
+
+If several sheets define the same name, its value is a list of these definitions.
+
 ### Priority
 
 Named ranges take priority over sheet variables when resolving names in formulas.

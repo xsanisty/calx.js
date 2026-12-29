@@ -1,0 +1,1 @@
+{"compilerOptions":{"target":"ES2020","module":"ESNext","lib":["ES2020","DOM","DOM.Iterable"],"jsx":"preserve","jsxImportSource":"solid-js","strict":true,"moduleResolution":"bundler","skipLibCheck":true,"declaration":true,"emitDeclarationOnly":true,"rootDir":"./src","outDir":"./dist"},"include":["src/**/*"]}

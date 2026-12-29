@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic form - Calx.js examples</title>
+    <link rel="stylesheet" href="../docs/docs.css">
+    <link rel="stylesheet" href="../examples/styles.css">
+    <script src="../examples/navigation.js"></script>
+</head>
+<body>
+    <main>
+        <h1>Dynamic form</h1>
+        <p class="intro">Add and remove rows. Call <code>update()</code> after each change to add and remove cells.</p>
+
+        <form id="invoice">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>Price</th>
+                        <th>Quantity</th>
+                        <th>Amount</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="items"></tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="5"><button type="button" class="btn" id="add-row">Add item</button></td>
+                    </tr>
+                    <tr>
+                        <td colspan="3">Subtotal</td>
+                        <td colspan="2"><span class="output" data-cell="D101" data-formula="SUM(D1:D100)" data-format="currency"></span></td>
+                    </tr>
+                    <tr>
+                        <td colspan="3">Tax (8%)</td>
+                        <td colspan="2"><span class="output" data-cell="D102" data-formula="D101*0.08" data-format="currency"></span></td>
+                    </tr>
+                    <tr class="total-row">
+                        <td colspan="3">Total</td>
+                        <td colspan="2"><span class="output" data-cell="D103" data-formula="D101+D102" data-format="currency"></span></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </form>
+    </main>
+
+    <script type="module">
+        import { Calx } from '../dist/calx.esm.js';
+
+        const workbook = Calx.createWorkbookFromElement('invoice');
+        const items = document.getElementById('items');
+        let row = 0;
+
+        function addRow(name = '', price = 0, quantity = 1) {
+            row++;
+            items.insertAdjacentHTML('beforeend', `
+                <tr>
+                    <td><input type="text" data-cell="A${row}" data-type="text" value="${name}" placeholder="Item name"></td>
+                    <td><input type="number" data-cell="B${row}" value="${price}" min="0" step="0.01"></td>
+                    <td><input type="number" data-cell="C${row}" value="${quantity}" min="1"></td>
+                    <td><span class="output" data-cell="D${row}" data-formula="B${row}*C${row}" data-format="currency"></span></td>
+                    <td><button type="button" class="btn remove">Remove</button></td>
+                </tr>
+            `);
+
+            // Add the new cells to the sheet, and follow the references again
+            workbook.update();
+        }
+
+        document.getElementById('add-row').addEventListener('click', () => addRow());
+
+        items.addEventListener('click', event => {
+            if (!event.target.matches('.remove')) return;
+
+            event.target.closest('tr').remove();
+
+            // Remove the cells of this row
+            workbook.update();
+        });
+
+        addRow('Notebook', 4.5, 10);
+        addRow('Desk lamp', 39.99, 2);
+        addRow('Office chair', 189, 1);
+    </script>
+</body>
+</html>

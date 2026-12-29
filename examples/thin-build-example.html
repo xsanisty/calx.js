@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Core thin build - Calx.js examples</title>
+    <link rel="stylesheet" href="../docs/docs.css">
+    <link rel="stylesheet" href="../examples/styles.css">
+    <script src="../examples/navigation.js"></script>
+</head>
+<body>
+    <main>
+        <h1>Core thin build</h1>
+        <p class="intro">The thin build leaves out Formula.js, so it is about 40% smaller. Load Formula.js before Calx.js.</p>
+
+        <div class="example">
+            <h2>Basic Calculation Example</h2>
+            <div id="calc-example">
+                <label>Value A: <input data-cell="A1" value="10" /></label>
+                <label>Value B: <input data-cell="B1" value="20" /></label>
+                <label>Sum (A1+B1): <span data-cell="C1" data-formula="A1+B1" class="result"></span></label>
+                <label>Product (A1*B1): <span data-cell="D1" data-formula="A1*B1" class="result"></span></label>
+                <label>Average: <span data-cell="E1" data-formula="AVERAGE(A1,B1)" class="result"></span></label>
+            </div>
+        </div>
+
+        <div class="example">
+            <h2>Date Calculation Example</h2>
+            <div id="date-example">
+                <label>Start Date: <input type="date" data-cell="F1" data-type="date" value="2024-01-15" /></label>
+                <label>Days to Add: <input data-cell="G1" value="30" /></label>
+                <label>End Date: <span data-cell="H1" data-formula="F1+G1" data-type="date" data-format="date" class="result"></span></label>
+                <label>Days Between: <span data-cell="I1" data-formula="H1-F1" class="result"></span></label>
+            </div>
+        </div>
+
+        <div class="example">
+            <h2>Statistical Functions</h2>
+            <div id="stats-example">
+                <label>Numbers: <input data-cell="J1" value="10" /> <input data-cell="J2" value="20" /> <input data-cell="J3" value="30" /> <input data-cell="J4" value="40" /> <input data-cell="J5" value="50" /></label>
+                <label>SUM: <span data-cell="K1" data-formula="SUM(J1:J5)" class="result"></span></label>
+                <label>AVERAGE: <span data-cell="K2" data-formula="AVERAGE(J1:J5)" class="result"></span></label>
+                <label>MAX: <span data-cell="K3" data-formula="MAX(J1:J5)" class="result"></span></label>
+                <label>MIN: <span data-cell="K4" data-formula="MIN(J1:J5)" class="result"></span></label>
+                <label>STDEV: <span data-cell="K5" data-formula="STDEV(J1:J5)" class="result"></span></label>
+            </div>
+        </div>
+    </main>
+
+    <!-- Load FormulaJS first -->
+    <script src="https://cdn.jsdelivr.net/npm/@formulajs/formulajs/lib/browser/formula.min.js"></script>
+
+    <!-- Then load CalxJS thin build -->
+    <script src="../dist/calx.thin.js"></script>
+
+    <script>
+        // Initialize CalxJS
+        const Calx = window.Calx || window.CalxJS;
+
+        if (!Calx) {
+            console.error('CalxJS not loaded!');
+            document.querySelector('main').innerHTML = '<p>Error: CalxJS not loaded!</p>';
+        } else if (!Calx.DataType) {
+            console.error('CalxJS.DataType not available!');
+            document.querySelector('main').innerHTML = '<p>Error: CalxJS.DataType not available!</p>';
+        } else {
+            console.log('CalxJS thin build loaded successfully');
+            console.log('DataType available:', Calx.DataType);
+
+            // Create workbook and sheet
+            const workbook = Calx.createWorkbook();
+            const sheet = workbook.createSheet('Sheet1');
+
+            // Initialize all examples
+            ['calc-example', 'date-example', 'stats-example'].forEach(exampleId => {
+                const container = document.getElementById(exampleId);
+                const inputs = container.querySelectorAll('[data-cell]');
+
+                inputs.forEach(el => {
+                    const address = el.getAttribute('data-cell');
+                    const formula = el.getAttribute('data-formula');
+                    const type = el.getAttribute('data-type');
+                    const format = el.getAttribute('data-format');
+
+                    if (formula) {
+                        // Create formula cell
+                        const cell = sheet.createCell(address, { formula: '=' + formula });
+                        if (type) cell.type = Calx.DataType[type.toUpperCase()];
+                    } else {
+                        // Create value cell
+                        const value = el.tagName === 'INPUT' ? el.value : '';
+                        // Set the type with the value, so that dates are converted
+                        sheet.createCell(address, type ? { value, type: Calx.DataType[type.toUpperCase()] } : { value });
+
+                        // Add input event listener
+                        if (el.tagName === 'INPUT') {
+                            el.addEventListener('input', () => {
+                                sheet.getCell(address).value = el.value;
+                                updateDisplays();
+                            });
+                        }
+                    }
+                });
+            });
+
+            // Build and calculate
+            workbook.build();
+            workbook.calculate();
+
+            // Update display cells
+            function updateDisplays() {
+                document.querySelectorAll('[data-formula]').forEach(el => {
+                    const address = el.getAttribute('data-cell');
+                    const format = el.getAttribute('data-format');
+                    const cell = sheet.getCell(address);
+
+                    if (format === 'date') {
+                        const dateValue = cell.getDateValue();
+                        if (dateValue) {
+                            // Format as DD/MM/YYYY
+                            const day = String(dateValue.getUTCDate()).padStart(2, '0');
+                            const month = String(dateValue.getUTCMonth() + 1).padStart(2, '0');
+                            const year = dateValue.getUTCFullYear();
+                            el.textContent = `${day}/${month}/${year}`;
+                        }
+                    } else {
+                        const value = cell.value;
+                        el.textContent = typeof value === 'number' ? value.toFixed(2) : value;
+                    }
+                });
+            }
+
+            updateDisplays();
+        }
+    </script>
+</body>
+</html>

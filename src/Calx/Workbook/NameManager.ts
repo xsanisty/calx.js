@@ -15,7 +15,12 @@ export interface NamedRange {
  */
 export class NameManager {
     private _workbook : Workbook
-    private _nameRegistry : Record<string, NamedRange> = {};
+
+    /**
+     * Definitions by name. A name has at most one definition for the whole workbook,
+     * and one for each sheet.
+     */
+    private _nameRegistry : Map<string, NamedRange[]> = new Map();
 
     public setContext(workbook : Workbook) {
         this._workbook = workbook;
@@ -26,7 +31,8 @@ export class NameManager {
      *
      * @param name the alias name (e.g., "SalesData", "TaxRate")
      * @param reference the cell or cell range to be aliased (e.g., "A1", "A1:B10", "Sheet1!A1:B10")
-     * @param sheetName optional sheet name to scope this name to a specific sheet
+     * @param sheetName optional sheet this name belongs to. A reference without a sheet points to
+     *                  this sheet, and formulas in this sheet use this definition first
      * @param comment optional comment describing the named range
      * @returns true if defined successfully, false if name is invalid
      */
@@ -37,12 +43,9 @@ export class NameManager {
             return false;
         }
 
-        this._nameRegistry[name] = {
-            name,
-            reference,
-            sheetName,
-            comment
-        };
+        // Replace the definition with the same scope, keep the others
+        const others = this.getDefinitions(name).filter(definition => definition.sheetName !== sheetName);
+        this._nameRegistry.set(name, [...others, { name, reference, sheetName, comment }]);
         return true;
     }
 
@@ -82,21 +85,22 @@ export class NameManager {
      * Get the reference string for a named range
      *
      * @param name the alias name
+     * @param sheetName sheet where the name is used, the active sheet by default
      * @returns the reference string or undefined if not found
      */
-    public getReference(name: string): string | undefined {
-        const namedRange = this._nameRegistry[name];
-        return namedRange?.reference;
+    public getReference(name: string, sheetName?: string): string | undefined {
+        return this.get(name, sheetName)?.reference;
     }
 
     /**
      * Resolve a named range to its value(s)
      *
      * @param name the alias name
+     * @param sheetName sheet where the name is used, the active sheet by default
      * @returns target cell value or array of values
      */
-    public resolve(name : string) {
-        const namedRange = this._nameRegistry[name];
+    public resolve(name : string, sheetName?: string) {
+        const namedRange = this.get(name, sheetName);
         if (!namedRange) {
             return '#NAME?';
         }
@@ -111,6 +115,17 @@ export class NameManager {
             }
         }
 
+        const previousSheet = targetSheet;
+
+        // A name that belongs to a sheet refers to the cells of that sheet
+        if (namedRange.sheetName) {
+            targetSheet = this._workbook.getSheets()[namedRange.sheetName];
+
+            if (!targetSheet) {
+                return '#REF!';
+            }
+        }
+
         // Set active sheet temporarily
         if (targetSheet) {
             this._workbook.setActiveSheet(targetSheet);
@@ -122,7 +137,14 @@ export class NameManager {
             ? namedRange.reference
             : `=${namedRange.reference}`;
 
-        return this._workbook.parser.parse(formula);
+        try {
+            return this._workbook.parser.parse(formula);
+        } finally {
+            // The formula that uses the name continues in its own sheet
+            if (previousSheet) {
+                this._workbook.setActiveSheet(previousSheet);
+            }
+        }
     }
 
     /**
@@ -132,46 +154,61 @@ export class NameManager {
      * @returns true if the named range exists
      */
     public has(name: string): boolean {
-        return name in this._nameRegistry;
+        return this._nameRegistry.has(name);
     }
 
     /**
-     * Get all named ranges
+     * Get all named ranges. A name used by several sheets is listed once for each definition
      *
      * @returns array of all named range definitions
      */
     public getAll(): NamedRange[] {
-        return Object.values(this._nameRegistry);
+        return Array.from(this._nameRegistry.values()).reduce((all, definitions) => all.concat(definitions), []);
     }
 
     /**
-     * Get a named range definition
+     * Get a named range definition: the one of the given sheet, else the one for the whole
+     * workbook, else the last one defined by another sheet
      *
      * @param name the alias name
+     * @param sheetName sheet where the name is used, the active sheet by default
      * @returns the named range definition or undefined
      */
-    public get(name: string): NamedRange | undefined {
-        return this._nameRegistry[name];
+    public get(name: string, sheetName: string | undefined = this._workbook?.getActiveSheet()?.name): NamedRange | undefined {
+        const definitions = this.getDefinitions(name);
+
+        return definitions.find(definition => !!sheetName && definition.sheetName === sheetName)
+            || definitions.find(definition => !definition.sheetName)
+            || definitions[definitions.length - 1];
+    }
+
+    private getDefinitions(name: string): NamedRange[] {
+        return this._nameRegistry.get(name) || [];
     }
 
     /**
-     * Remove the alias
+     * Remove the alias, with all of its definitions
      *
      * @param name the alias name
+     * @param sheetName only remove the definition of this sheet
      * @returns true if removed, false if not found
      */
-    public remove(name : string): boolean {
-        if (name in this._nameRegistry) {
-            delete this._nameRegistry[name];
-            return true;
+    public remove(name : string, sheetName?: string): boolean {
+        const others = sheetName ? this.getDefinitions(name).filter(definition => definition.sheetName !== sheetName) : [];
+
+        if (others.length > 0) {
+            const removed = others.length < this.getDefinitions(name).length;
+            this._nameRegistry.set(name, others);
+            return removed;
         }
-        return false;
+
+        return this._nameRegistry.delete(name);
     }
 
     /**
      * Clear all named ranges
      */
     public clear(): void {
-        this._nameRegistry = {};
+        this._nameRegistry.clear();
     }
 }

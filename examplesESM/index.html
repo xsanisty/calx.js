@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ES module examples - Calx.js</title>
+    <link rel="stylesheet" href="../docs/docs.css">
+    <link rel="stylesheet" href="../examples/styles.css">
+    <script src="../examples/navigation.js"></script>
+</head>
+<body>
+    <main>
+        <h1>ES module examples</h1>
+        <p class="intro">Pages that import Calx.js as an ES module, without jQuery. They need a web server, because browsers do not load modules from <code>file://</code>.</p>
+
+        <h2>Examples</h2>
+        <ul>
+            <li><a href="esm-basic.html">Basic calculator</a>: cells and formulas in a form</li>
+            <li><a href="esm-datatypes.html">Data types</a>: numbers, text and conditions</li>
+            <li><a href="esm-formatters.html">Formatters</a>: currency and percent formats</li>
+            <li><a href="esm-dynamic-form.html">Dynamic form</a>: adding and removing rows</li>
+            <li><a href="esm-multisheet.html">Multiple sheets</a>: formulas that refer to other sheets</li>
+            <li><a href="esm-mortgage.html">Mortgage calculator</a>: named cells and financial functions</li>
+            <li><a href="esm-advanced.html">Named cells and ranges</a>: an income statement, and functions over a range</li>
+            <li><a href="api-example.html">API usage</a>: ways to connect a workbook to the page</li>
+        </ul>
+
+        <h2>Tests</h2>
+        <ul>
+            <li><a href="test-suite.html">Test suite</a>: formulas and formatters</li>
+            <li><a href="debug-values.html">Initial values</a>: reading values from the page</li>
+        </ul>
+
+        <h2>Setup</h2>
+        <pre><code>&lt;div id="calculator"&gt;
+    &lt;input data-cell="A1" value="10"&gt;
+    &lt;input data-cell="A2" data-formula="A1*2" readonly&gt;
+&lt;/div&gt;
+
+&lt;script type="module"&gt;
+    import { Calx } from '../dist/calx.esm.js';
+
+    const workbook = Calx.createWorkbookFromElement('calculator');
+&lt;/script&gt;</code></pre>
+    </main>
+</body>
+</html>

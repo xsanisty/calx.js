@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API usage - Calx.js examples</title>
+    <link rel="stylesheet" href="../docs/docs.css">
+    <link rel="stylesheet" href="../examples/styles.css">
+    <script src="../examples/navigation.js"></script>
+</head>
+<body>
+    <main>
+        <h1>API usage</h1>
+        <p class="intro">Ways to connect a workbook to the page. The first three have a working example.</p>
+
+        <h2>Method 1: Create and Mount in One Step</h2>
+        <pre><code>const workbook = Calx.createWorkbookFromElement('myForm');
+// or
+const workbook = Workbook.createFromElement('myForm');</code></pre>
+
+        <div id="example1" class="form-group">
+            <label>Price:</label>
+            <input type="number" data-cell="A1" value="100">
+            <label>Quantity:</label>
+            <input type="number" data-cell="A2" value="5">
+            <label>Total:</label>
+            <span data-cell="B1" data-formula="A1 * A2" data-format="currency"></span>
+        </div>
+
+        <h2>Method 2: Create Then Mount</h2>
+        <pre><code>const workbook = Calx.createWorkbook();
+workbook.mount('myForm');</code></pre>
+
+        <div id="example2" class="form-group">
+            <label>Base:</label>
+            <input type="number" data-cell="A1" value="10">
+            <label>Exponent:</label>
+            <input type="number" data-cell="A2" value="2">
+            <label>Result:</label>
+            <span data-cell="B1" data-formula="A1 ^ A2"></span>
+        </div>
+
+        <h2>Method 3: With Initial Data</h2>
+        <pre><code>const workbook = Workbook.createFromElement('myForm', {
+    sheets: {
+        Sheet1: {
+            cells: {
+                A1: { value: 50 },
+                B1: { formula: 'A1 * 2' }
+            }
+        }
+    }
+});</code></pre>
+
+        <div id="example3" class="form-group">
+            <label>Value (initialized to 50):</label>
+            <input type="number" data-cell="A1">
+            <label>Double:</label>
+            <span data-cell="B1" data-formula="A1 * 2"></span>
+        </div>
+
+        <h2>Accessing CalxElement</h2>
+        <pre><code>const workbook = Calx.createWorkbookFromElement('myForm');
+const calxElement = workbook.getElement();
+
+// CalxElement methods:
+calxElement.recalculate();  // Recalc and update dirty cells
+calxElement.updateAll();     // Force update all cells
+calxElement.unmount();       // Clean up event listeners</code></pre>
+
+        <h2>Working with Sheets</h2>
+        <pre><code>const workbook = Calx.createWorkbookFromElement('myForm');
+const sheet = workbook.getSheet('Sheet1');
+
+// Get/Set cell values
+const value = sheet.getCell('A1').value;
+sheet.getCell('A1').value = 100;
+
+// Cells default to NUMBER type - auto-converts strings
+sheet.getCell('A1').value = "42";  // Stored as number 42</code></pre>
+
+        <h2>Multiple Sheets</h2>
+        <pre><code>&lt;div id="container"&gt;
+    &lt;div data-sheet="Sales"&gt;
+        &lt;input data-cell="A1" value="1000" /&gt;
+    &lt;/div&gt;
+    &lt;div data-sheet="Expenses"&gt;
+        &lt;input data-cell="A1" value="600" /&gt;
+    &lt;/div&gt;
+    &lt;div data-sheet="Summary"&gt;
+        &lt;!-- Cross-sheet reference --&gt;
+        &lt;span data-cell="A1"
+              data-formula="Sales!A1 - Expenses!A1"&gt;&lt;/span&gt;
+    &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;script type="module"&gt;
+    const workbook = Calx.createWorkbookFromElement('container');
+    // Automatically detects and creates 3 sheets
+&lt;/script&gt;</code></pre>
+
+        <h2>Formatters</h2>
+        <pre><code>// Built-in formatters
+&lt;span data-cell="A1" data-format="currency"&gt;&lt;/span&gt;
+&lt;span data-cell="A2" data-format="percent"&gt;&lt;/span&gt;
+&lt;span data-cell="A3" data-format="number"&gt;&lt;/span&gt;
+
+// Custom formatter
+import { CalxElement } from './dist/calx.esm.js';
+
+CalxElement.registerFormatter('myformat', {
+    format: (value) => `$$ ${value} $$`,
+    parse: (input) => input.replace(/\$\$ | \$\$/g, '')
+});</code></pre>
+
+        <h2>Style Formatters</h2>
+        <pre><code>&lt;!-- Conditional styling based on value --&gt;
+&lt;span data-cell="A1" data-style-if="negative"&gt;&lt;/span&gt;
+&lt;span data-cell="A2" data-style-if="positive"&gt;&lt;/span&gt;
+&lt;span data-cell="A3" data-style-if="zero"&gt;&lt;/span&gt;
+
+// Custom style formatter
+CalxElement.registerStyleFormatter('highlight', (value) => {
+    if (value > 1000) return { backgroundColor: 'yellow' };
+    return {};
+});</code></pre>
+    </main>
+
+    <script type="module">
+        import { Calx, Workbook } from '../dist/calx.esm.js';
+
+        // Example 1: Create and mount in one step
+        console.group('Example 1: Create and Mount');
+        const workbook1 = Calx.createWorkbookFromElement('example1');
+        console.log('Workbook:', workbook1);
+        console.log('Element mounted:', workbook1.getElement()?.isMounted);
+        console.groupEnd();
+
+        // Example 2: Create then mount
+        console.group('Example 2: Create Then Mount');
+        const workbook2 = Calx.createWorkbook();
+        workbook2.mount('example2');
+        console.log('Workbook:', workbook2);
+        console.log('Element mounted:', workbook2.getElement()?.isMounted);
+        console.groupEnd();
+
+        // Example 3: With initial data
+        console.group('Example 3: With Initial Data');
+        const workbook3 = Workbook.createFromElement('example3', {
+            sheets: {
+                Sheet1: {
+                    cells: {
+                        A1: { value: 50 },
+                        B1: { formula: 'A1 * 2' }
+                    }
+                }
+            }
+        });
+        console.log('Workbook:', workbook3);
+        console.log('Initial A1 value:', workbook3.getSheet('Sheet1')?.getCell('A1').value);
+        console.log('Initial B1 value:', workbook3.getSheet('Sheet1')?.getCell('B1').value);
+        console.groupEnd();
+
+        // Show API methods
+        console.group('API Methods');
+        console.log('CalxElement:', workbook1.getElement());
+        console.log('Available methods:');
+        console.log('- workbook.getElement()');
+        console.log('- workbook.mount(element)');
+        console.log('- workbook.getSheet(name)');
+        console.log('- calxElement.recalculate()');
+        console.log('- calxElement.updateAll()');
+        console.log('- calxElement.unmount()');
+        console.groupEnd();
+    </script>
+</body>
+</html>

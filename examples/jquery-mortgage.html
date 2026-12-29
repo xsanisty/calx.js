@@ -3,203 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>jQuery Calx - Mortgage Calculator</title>
-    <link rel="stylesheet" href="styles.css">
-    <style>
-        /* Page-specific overrides */
-        .content { max-width: 1000px; }
-
-        .calculator-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 25px;
-            margin-bottom: 30px;
-        }
-
-        @media (max-width: 768px) {
-            .calculator-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        .calculator-section {
-            background: white;
-            border-radius: 8px;
-            padding: 25px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-        }
-
-        .calculator-section h3 {
-            margin-top: 0;
-            color: #667eea;
-            border-bottom: 2px solid #f0f0f0;
-            padding-bottom: 10px;
-        }
-
-        .form-group {
-            margin-bottom: 20px;
-        }
-
-        .form-group label {
-            display: block;
-            font-weight: bold;
-            margin-bottom: 8px;
-            color: #555;
-        }
-
-        .form-group input {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            font-size: 14px;
-            box-sizing: border-box;
-        }
-
-        .form-group input[readonly] {
-            background-color: #f7fafc;
-            border-color: #e2e8f0;
-            font-weight: bold;
-        }
-
-        .help-text {
-            font-size: 12px;
-            color: #7f8c8d;
-            margin-top: 5px;
-            font-style: italic;
-        }
-
-        .result-highlight {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 20px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-        }
-
-        .result-highlight h3 {
-            margin: 0 0 10px 0;
-            font-size: 16px;
-            opacity: 0.9;
-        }
-
-        .result-highlight .amount {
-            font-size: 36px;
-            font-weight: bold;
-            margin: 0;
-        }
-
-        .summary-table {
-            width: 100%;
-            margin-top: 20px;
-        }
-
-        .summary-table tr {
-            border-bottom: 1px solid #e2e8f0;
-        }
-
-        .summary-table td {
-            padding: 12px 0;
-        }
-
-        .summary-table td:first-child {
-            color: #666;
-        }
-
-        .summary-table td:last-child {
-            text-align: right;
-            font-weight: bold;
-            color: #2c5282;
-        }
-
-        .amortization-preview {
-            background: white;
-            border-radius: 8px;
-            padding: 25px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-            margin-top: 30px;
-        }
-
-        .amortization-preview h3 {
-            margin-top: 0;
-            color: #667eea;
-        }
-
-        table.amortization {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 13px;
-        }
-
-        table.amortization th {
-            background-color: #f7fafc;
-            padding: 10px;
-            text-align: left;
-            font-weight: bold;
-            border-bottom: 2px solid #e2e8f0;
-        }
-
-        table.amortization td {
-            padding: 10px;
-            border-bottom: 1px solid #f0f0f0;
-        }
-
-        table.amortization tr:hover {
-            background-color: #f9f9f9;
-        }
-
-        .info-box {
-            background-color: #e8f4f8;
-            border-left: 4px solid #3498db;
-            padding: 15px;
-            margin: 20px 0;
-            border-radius: 4px;
-        }
-
-        .info-box h4 {
-            margin-top: 0;
-            color: #2980b9;
-        }
-
-        .info-box ul {
-            margin: 10px 0 0 0;
-            padding-left: 20px;
-        }
-
-        .info-box li {
-            margin-bottom: 5px;
-        }
-    </style>
+    <title>Mortgage calculator - Calx.js examples</title>
+    <link rel="stylesheet" href="../docs/docs.css">
+    <link rel="stylesheet" href="../examples/styles.css">
+    <script src="../examples/navigation.js"></script>
 </head>
 <body>
-    <nav class="navbar">
-        <div class="navbar-content">
-            <a href="index.html" class="navbar-brand">
-                <span>📊</span> jQuery Calx Examples
-            </a>
-            <div class="navbar-links">
-                <a href="index.html">Home</a>
-                <a href="jquery-basic.html">Basic</a>
-                <a href="jquery-datatypes.html">Data Types</a>
-                <a href="jquery-dynamic-form.html">Dynamic Form</a>
-                <a href="jquery-formatters.html">Formatters</a>
-                <a href="jquery-multisheet.html">Multisheet</a>
-                <a href="jquery-mortgage.html" class="active">Mortgage Calculator</a>
-                <a href="jquery-advanced.html">Advanced</a>
-            </div>
-        </div>
-    </nav>
-
-    <div class="content">
-        <h1>🏠 Mortgage Payment Calculator</h1>
-
-        <div class="alert alert-info">
-            <strong>Complex Calculation Example:</strong> This mortgage calculator demonstrates advanced features including
-            the PMT function, named variables, currency formatting, and conditional styling. All calculations happen in real-time!
-        </div>
+    <main>
+        <h1>Mortgage calculator</h1>
+        <p class="intro">Uses the <code>PMT</code> function, named cells and a custom style formatter.</p>
 
         <form id="mortgageCalc">
-            <div class="calculator-grid">
+            <div class="container">
                 <!-- Left Panel: Inputs -->
                 <div class="calculator-section">
                     <h3>Loan Details</h3>
@@ -270,20 +85,20 @@
                 <div class="calculator-section">
                     <h3>Monthly Payment</h3>
 
-                    <div class="result-highlight">
-                        <h3>Monthly Payment (P&I)</h3>
-                        <p class="amount">
+                    <div class="result">
+                        <h3>Monthly Payment (P&amp;I)</h3>
+                        <div>
                             <input type="text"
                                    data-cell="B1"
                                    data-var="MONTHLY_PI"
                                    data-formula="PMT(ANNUAL_RATE/100/12, LOAN_YEARS*12, -LOAN_AMOUNT)"
                                    data-format="currency"
                                    readonly
-                                   style="background: transparent; border: none; color: white; font-size: 36px; font-weight: bold; padding: 0; width: 100%; text-align: left;">
-                        </p>
+                                       class="total">
+                        </div>
                     </div>
 
-                    <h3 style="margin-top: 25px;">Additional Costs</h3>
+                    <h3>Additional Costs</h3>
 
                     <div class="form-group">
                         <label>Property Tax (Monthly)</label>
@@ -306,7 +121,7 @@
                     </div>
 
                     <div class="form-group">
-                        <label>PMI (if down payment < 20%)</label>
+                        <label>PMI (if down payment &lt; 20%)</label>
                         <input type="text"
                                data-cell="B4"
                                data-var="PMI"
@@ -326,17 +141,17 @@
                         <p class="help-text">Homeowners association dues</p>
                     </div>
 
-                    <div class="result-highlight" style="margin-top: 20px;">
+                    <div class="result">
                         <h3>Total Monthly Payment</h3>
-                        <p class="amount">
+                        <div>
                             <input type="text"
                                    data-cell="B6"
                                    data-var="TOTAL_MONTHLY"
                                    data-formula="MONTHLY_PI+PROPERTY_TAX+INSURANCE+PMI+HOA"
                                    data-format="currency"
                                    readonly
-                                   style="background: transparent; border: none; color: white; font-size: 36px; font-weight: bold; padding: 0; width: 100%; text-align: left;">
-                        </p>
+                                       class="total">
+                        </div>
                     </div>
                 </div>
             </div>
@@ -347,14 +162,14 @@
 
                 <table class="summary-table">
                     <tr>
-                        <td>Total of 360 Payments</td>
+                        <td>Total of all payments</td>
                         <td>
                             <input type="text"
                                    data-cell="C1"
                                    data-formula="MONTHLY_PI*LOAN_YEARS*12"
                                    data-format="currency"
-                                   readonly
-                                   style="background: transparent; border: none; text-align: right; font-weight: bold; color: #2c5282; padding: 0; width: 100%;">
+                                   class="plain"
+                                   readonly>
                         </td>
                     </tr>
                     <tr>
@@ -364,8 +179,8 @@
                                    data-cell="C2"
                                    data-formula="(MONTHLY_PI*LOAN_YEARS*12)-LOAN_AMOUNT"
                                    data-format="currency"
-                                   readonly
-                                   style="background: transparent; border: none; text-align: right; font-weight: bold; color: #2c5282; padding: 0; width: 100%;">
+                                   class="plain"
+                                   readonly>
                         </td>
                     </tr>
                     <tr>
@@ -375,11 +190,11 @@
                                    data-cell="C3"
                                    data-formula="DOWN_PAYMENT+(MONTHLY_PI*LOAN_YEARS*12)"
                                    data-format="currency"
-                                   readonly
-                                   style="background: transparent; border: none; text-align: right; font-weight: bold; color: #2c5282; padding: 0; width: 100%;">
+                                   class="plain"
+                                   readonly>
                         </td>
                     </tr>
-                    <tr style="border-top: 2px solid #667eea;">
+                    <tr>
                         <td><strong>Debt-to-Income Ratio (Monthly Payment / $5,000 Income)</strong></td>
                         <td>
                             <input type="text"
@@ -387,8 +202,8 @@
                                    data-formula="TOTAL_MONTHLY/5000"
                                    data-format="percent"
                                    data-style-if="dti-warning"
-                                   readonly
-                                   style="background: transparent; border: none; text-align: right; font-weight: bold; padding: 0; width: 100%;">
+                                   class="plain"
+                                   readonly>
                         </td>
                     </tr>
                 </table>
@@ -397,16 +212,7 @@
             <!-- First Year Amortization -->
             <div class="amortization-preview">
                 <h3>First Year Amortization Schedule (Preview)</h3>
-
-                <div class="info-box">
-                    <h4>Understanding Your Payments</h4>
-                    <ul>
-                        <li><strong>Principal:</strong> The portion that pays down your loan balance</li>
-                        <li><strong>Interest:</strong> The cost of borrowing (goes to the lender)</li>
-                        <li><strong>Balance:</strong> Remaining amount you owe</li>
-                        <li>In early years, most of your payment goes toward interest!</li>
-                    </ul>
-                </div>
+                <p>Each payment covers the interest on the remaining balance first. The rest reduces the loan.</p>
 
                 <table class="amortization">
                     <thead>
@@ -424,11 +230,7 @@
                 </table>
             </div>
         </form>
-    </div>
-
-    <div class="footer">
-        <a href="index.html">← Back to Examples</a>
-    </div>
+    </main>
 
     <!-- Load jQuery -->
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
@@ -441,11 +243,11 @@
             // Register custom style formatter for debt-to-income warning
             $.calx.registerStyleFormatter('dti-warning', function(value) {
                 if (value > 0.43) {
-                    return { color: '#e74c3c', fontWeight: 'bold' }; // Red if over 43%
+                    return { color: 'var(--fail)' }; // Red if over 43%
                 } else if (value > 0.28) {
-                    return { color: '#f39c12', fontWeight: 'bold' }; // Orange if 28-43%
+                    return { color: 'var(--warn)' }; // Orange if 28-43%
                 } else {
-                    return { color: '#27ae60', fontWeight: 'bold' }; // Green if under 28%
+                    return { color: 'var(--pass)' }; // Green if under 28%
                 }
             });
 
@@ -496,7 +298,7 @@
             // Initial update
             setTimeout(updateAmortizationTable, 200);
 
-            console.log('✅ Mortgage calculator initialized');
+            console.log('Mortgage calculator initialized');
             console.log('Try changing the home price, down payment, or interest rate!');
         });
     </script>
