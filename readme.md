@@ -147,6 +147,7 @@ Requires Node.js 18 or later.
 | `npm run build` | Build the core and the jQuery plugin |
 | `npm run build:thin` | Build the thin versions |
 | `npm run build:all` | Build all of the above |
+| `npm run build:site` | Build the website in `site/`: documentation, examples and framework samples |
 
 The source is in `src/`, tests are in `test/`, and built files go to `dist/`. The 2.x code is kept in `legacy/`.
 
