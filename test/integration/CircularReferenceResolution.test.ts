@@ -400,4 +400,149 @@ describe('Circular Reference Resolution', () => {
             expect(sheet.getCell('A1').value).toBe(before);
         });
     });
+
+    describe('stopWhen', () => {
+        const createCounter = (config: any) => {
+            const workbook = Calx.createWorkbook();
+            const sheet = workbook.createSheet('Sheet1');
+
+            sheet.createCell('A1', { formula: '=A1+10' });
+            sheet.createCell('B1', { formula: '=A1*2' });
+            workbook.build();
+            sheet.configureCircularReference({ enabled: true, ...config });
+
+            return { workbook, sheet };
+        };
+
+        test('stops at an iteration', () => {
+            const { workbook, sheet } = createCounter({ stopWhen: ({ iteration }: any) => iteration >= 7 });
+            workbook.calculate();
+
+            expect(sheet.getCell('A1').value).toBe(70);
+            expect(sheet.getCell('B1').value).toBe(140);
+        });
+
+        test('stops at a value or an iteration, whichever comes first', () => {
+            const stopAt = (value: number, limit: number) => {
+                const { workbook, sheet } = createCounter({});
+                sheet.configureCircularReference({
+                    stopWhen: ({ iteration }) => iteration >= limit || sheet.getCell('A1').value >= value
+                });
+                workbook.calculate();
+                return sheet.getCell('A1').value;
+            };
+
+            expect(stopAt(45, 20)).toBe(50);
+            expect(stopAt(45, 3)).toBe(30);
+        });
+
+        test('receives the progress after each round', () => {
+            const seen: any[] = [];
+            const { workbook } = createCounter({
+                stopWhen: ({ iteration, change, cells }: any) => {
+                    seen.push([iteration, change, cells.map((cell: any) => cell.address)]);
+                    return iteration === 2;
+                }
+            });
+            workbook.calculate();
+
+            expect(seen).toEqual([[1, 10, ['A1']], [2, 10, ['A1']]]);
+        });
+
+        test('never goes over maxIterations', () => {
+            const { workbook, sheet } = createCounter({ maxIterations: 5, stopWhen: () => false });
+            workbook.calculate();
+
+            expect(sheet.getCell('A1').value).toBe(50);
+        });
+
+        test('replaces maxChange', () => {
+            const { workbook, sheet } = createCounter({ maxChange: 1000, stopWhen: ({ iteration }: any) => iteration >= 4 });
+            workbook.calculate();
+
+            expect(sheet.getCell('A1').value).toBe(40);
+        });
+    });
+
+    describe('Checking at build', () => {
+        const config = { enabled: true, maxChange: 1e-6 };
+
+        test('calculate() does not build or check again', () => {
+            const workbook = Calx.createWorkbook();
+            const sheet = workbook.createSheet('Sheet1');
+            sheet.configureCircularReference(config);
+            sheet.createCell('A1', { value: 5 });
+            sheet.createCell('A2', { formula: '=A1+A2*0.5' });
+            workbook.build();
+
+            const build = jest.spyOn(workbook, 'build');
+            const check = jest.spyOn(workbook.circularReferences, 'check');
+            const update = jest.spyOn(workbook.circularReferences, 'update');
+            workbook.calculate();
+            sheet.getCell('A1').value = 10;
+            workbook.calculate();
+
+            expect(sheet.getCell('A2').value).toBeCloseTo(20, 3);
+            expect(build).not.toHaveBeenCalled();
+            expect(check).not.toHaveBeenCalled();
+            expect(update).not.toHaveBeenCalled();
+        });
+
+        test('follows a formula that makes, joins or breaks a loop', () => {
+            const workbook = Calx.createWorkbook();
+            const sheet = workbook.createSheet('Sheet1');
+            sheet.configureCircularReference(config);
+            sheet.createCell('A1', { formula: '=5+B1*0.5' });
+            sheet.createCell('B1', { value: 2 });
+            sheet.createCell('C1', { formula: '=C1*0.5+A1' });
+            workbook.build();
+            expect(['A1', 'B1', 'C1'].map(address => sheet.isInCircularReference(address))).toEqual([false, false, true]);
+
+            sheet.getCell('B1').formula = '=C1*0.5';    // A1 = 5 + C1/4, C1 = 2 * A1
+            sheet.recalculateDirtyCells();
+            expect(['A1', 'B1', 'C1'].map(address => sheet.isInCircularReference(address))).toEqual([true, true, true]);
+            expect(sheet.getCell('A1').value).toBeCloseTo(10, 3);
+
+            sheet.getCell('B1').value = 4;
+            expect(['A1', 'B1', 'C1'].map(address => sheet.isInCircularReference(address))).toEqual([false, false, true]);
+            expect(sheet.getCell('C1').value).toBeCloseTo(14, 3);
+        });
+
+        test('cells, sheets and names that are added later are followed', () => {
+            const workbook = Calx.createWorkbook();
+            const sheet = workbook.createSheet('Sheet1');
+            sheet.createCell('A1', { value: 1 });
+            workbook.build();
+            workbook.calculate();
+
+            sheet.createCell('B1', { formula: '=C1+1' });
+            sheet.createCell('B2', { formula: '=Other!A1+1' });
+            sheet.createCell('B3', { formula: '=Rate+1' });
+            workbook.createSheet('Other').createCell('A1', { value: 1 });
+            workbook.nameManager.define('Rate', 'A1');
+            workbook.calculate();
+
+            sheet.getCell('C1').value = 10;
+            workbook.getSheet('Other').getCell('A1').value = 20;
+            sheet.getCell('A1').value = 30;
+            expect(['B1', 'B2', 'B3'].map(address => sheet.getCell(address).value)).toEqual([11, 21, 31]);
+        });
+
+        test('a cell that is removed and created again is followed', () => {
+            const workbook = Calx.createWorkbook();
+            const sheet = workbook.createSheet('Sheet1');
+            sheet.createCell('A1', { value: 1 });
+            sheet.createCell('B1', { formula: '=A1+1' });
+            workbook.build();
+            workbook.calculate();
+
+            sheet.removeCell('A1');
+            sheet.createCell('A1', { value: 5 });
+            workbook.calculate();
+            expect(sheet.getCell('B1').value).toBe(6);
+
+            sheet.getCell('A1').value = 8;
+            expect(sheet.getCell('B1').value).toBe(9);
+        });
+    });
 });

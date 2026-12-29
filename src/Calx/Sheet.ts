@@ -267,9 +267,17 @@ export class Sheet {
 
     /**
      * Build dependency tree for all registered cells
+     *
+     * @param checkCircular also look for circular references
      */
-    public buildDependencyTree() : void {
+    public buildDependencyTree(checkCircular : boolean = true) : void {
         this._depTree = this.workbook.dependencyBuilder.build(this._cells, this);
+
+        if (checkCircular) {
+            this.workbook.circularReferences.check(
+                Object.values(this.workbook.getSheets()).flatMap(sheet => Object.values(sheet.cells))
+            );
+        }
     }
 
     /**
@@ -290,6 +298,8 @@ export class Sheet {
             if (precedentCell) {
                 dependencies[address] = precedentCell;
                 precedentCell.addDependent(cell);
+            } else {
+                this.workbook.requestBuild();
             }
         }
 
@@ -305,6 +315,8 @@ export class Sheet {
                     if (targetCell) {
                         targetCell.addRemoteDependent(cell);
                         cell.addRemotePrecedent(targetCell);
+                    } else {
+                        this.workbook.requestBuild();
                     }
                 }
             } catch (e) {
@@ -334,7 +346,8 @@ export class Sheet {
      * @returns true if the cell is in a circular reference chain
      */
     public isInCircularReference(cell: Cell | string): boolean {
-        return this._depTree ? this._depTree.isInCircularReference(cell) : false;
+        const target = typeof cell === 'string' ? this.getCellIfExists(cell) : cell;
+        return !!target && !!this.workbook.circularReferences.get(target);
     }
 
     /**

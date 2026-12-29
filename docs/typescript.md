@@ -84,6 +84,21 @@ sheet.configureCircularReference({
 });
 ```
 
+To decide yourself when to stop, use `stopWhen` instead of `maxChange`. It is called after each round:
+
+```typescript
+sheet.configureCircularReference({
+    enabled: true,
+    maxIterations: 1000,
+    stopWhen: ({ iteration, change }) =>
+        iteration >= 50 || sheet.getCell('A1').value >= 5000
+});
+```
+
+`iteration` is the number of rounds done, `change` the largest change in the last round, and `cells` the cells in the loop. `maxIterations` (100 by default) always applies, so raise it if you need more rounds.
+
+`build()` looks for circular references, `calculate()` does not. When a loop passes through cells filled by an array formula, call `build()` again after the first `calculate()`.
+
 ## Main methods
 
 | Workbook | Description |

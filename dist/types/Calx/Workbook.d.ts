@@ -6,6 +6,7 @@ import { NameManager } from "./Workbook/NameManager";
 import { Data } from "./Workbook/Data";
 import { DependencyBuilder } from "./Workbook/DependencyBuilder";
 import type { CalxElement } from "./Workbook/CalxElement";
+import { CircularReferences } from "./Workbook/CircularReferences";
 export declare class Workbook {
     private _sheets;
     private _functions;
@@ -16,11 +17,12 @@ export declare class Workbook {
     private _element?;
     /** Cells with whole column/row references, on any sheet */
     readonly dynamicCells: Set<Cell>;
-    private _deps;
     private _dependencyBuilder;
     private _built;
-    /** Set of cell addresses that are part of circular references (format: "SheetName!Address") */
-    private _circularCells;
+    /** A change after build() that needs the dependencies to be built again */
+    private _needsBuild;
+    /** Cells that depend on each other, on any sheet */
+    readonly circularReferences: CircularReferences;
     get parser(): FormulaInterpreter;
     get dispatcher(): EventDispatcher;
     /**
@@ -81,6 +83,11 @@ export declare class Workbook {
      */
     calculate(): void;
     /**
+     * Build again before the next calculate(), used when a change can affect what other
+     * formulas refer to
+     */
+    requestBuild(): void;
+    /**
      * Build the workbook, create dependency tree, and other necessary things
      */
     build(): void;
@@ -91,23 +98,12 @@ export declare class Workbook {
      */
     checkCircularReference(): void;
     /**
-     * Recursively check a cell for circular references
-     * Marks all cells in circular chains for tracking
-     * @private
-     */
-    private _checkCellForCircularReference;
-    /**
      * Check if a cell is part of a circular reference (cross-sheet or within-sheet)
      * @param cell The cell to check (Cell object)
      * @param sheetName The sheet name containing the cell
      * @returns true if the cell is in a circular reference chain
      */
     isInCircularReference(cell: Cell, sheetName: string): boolean;
-    /**
-     * Find which sheet a cell belongs to
-     * @private
-     */
-    private _findCellSheet;
     /**
      * Hydrate object using data from the workbook recusively
      *

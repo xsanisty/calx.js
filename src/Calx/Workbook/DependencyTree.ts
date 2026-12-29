@@ -9,9 +9,6 @@ export class DependencyTree {
     protected depTree : Record<string, Cell> = {};
     protected cellRegistry : CellRegistry;
 
-    /** Set of cell addresses that are part of circular references */
-    private circularCells?: Set<string>;
-
     constructor(
         cellRegistry : CellRegistry,
         private dispatcher : EventDispatcher,
@@ -33,7 +30,6 @@ export class DependencyTree {
 
     private _updateGraph(event: any)
     {
-        this.circularCells = undefined;
         // Rebuild the tree when a formula changes
         this.buildTree();
     }
@@ -142,20 +138,6 @@ export class DependencyTree {
      */
     getDepth() : number {
         return this._getDepth(this.depTree);
-    }
-
-    /**
-     * Check if a cell is part of a circular reference
-     * @param cell The cell to check (can be Cell object or address string)
-     * @returns true if the cell is in a circular reference chain
-     */
-    public isInCircularReference(cell: Cell | string): boolean {
-        if (!this.circularCells) {
-            this.circularCells = new Set(this.getCircularCells().map(circular => circular.address));
-        }
-
-        const address = typeof cell === 'string' ? cell : cell.address;
-        return this.circularCells.has(address);
     }
 
     /**

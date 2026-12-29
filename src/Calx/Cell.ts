@@ -321,6 +321,12 @@ export class Cell {
         this.detachPrecedents();
         this.dynamicPrecedents = [];
         this.sheet.workbook?.dynamicCells.delete(this);
+        this.sheet.workbook?.circularReferences.update(this);
+
+        // Formulas that refer to this cell have to follow a new cell with the same address
+        if (Object.keys(this.getDependents()).length > 0) {
+            this.sheet.workbook?.requestBuild();
+        }
 
         if (this._spillAnchor) {
             this._spillAnchor._spillCells.delete(this);
@@ -523,6 +529,8 @@ export class Cell {
         if (this.sheet.workbook && formula) {
             this.sheet.rebuildCellDependencies(this);
         }
+
+        this.sheet.workbook?.circularReferences.update(this);
     }
 
     /**
@@ -664,6 +672,7 @@ export class Cell {
         if (this._formula) {
             this.detachPrecedents();
             this.updateDynamicPrecedents('');
+            this.sheet.workbook?.circularReferences.update(this);
         }
 
         // Writing into a spilled range takes the cell over from its anchor
