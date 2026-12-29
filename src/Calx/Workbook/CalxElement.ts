@@ -8,6 +8,7 @@ import { DataType } from "../Cell/DataType";
 import { Calx } from "../../Calx";
 import { CellEvent } from "../Cell/CellEvent";
 import { isDateInput, toDateInputValue } from "../Utility/DateInput";
+import { showForEditing } from "../Utility/EditInput";
 
 interface SheetData {
     [cellAddress: string]: CellConfig;
@@ -431,7 +432,7 @@ export class CalxElement {
                 if (cellAddress) {
                     const cell = sheet.getCellDirect(cellAddress);
                     if (cell) {
-                        (target as HTMLInputElement).value = String(cell.value ?? '');
+                        showForEditing(target as HTMLInputElement, cell.value);
                     }
                 }
             }

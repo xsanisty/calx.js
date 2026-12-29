@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.1.2 (29 December 2026)
+
+- Entering a formatted input with Tab did not select its text, so typing added to the old value instead of replacing it. This was the case with and without jQuery.
+- New [circular reference example](examples/jquery-circular-reference.html), and a section about it in the [jQuery guide](docs/jquery-plugin.md#circular-references).
+
 ## 3.1.1 (29 December 2026)
 
 - Chevrotain, the parser library, is no longer installed with the package. All builds already contain it, and the separate copy caused security warnings from `npm audit`.

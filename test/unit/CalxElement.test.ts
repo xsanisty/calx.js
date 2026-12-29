@@ -513,5 +513,20 @@ describe('CalxElement', () => {
             expect(outputB1.textContent).toBe('30');
             expect(outputB2.textContent).toBe('15');
         });
+
+        test.each([
+            ['Tab', false, [0, 5]],
+            ['a click', true, [5, 5]]
+        ])('shows the plain value when a formatted input is entered with %s', (_, isActive, selection) => {
+            container.innerHTML = '<input data-cell="A1" value="10000" data-format="currency">';
+            Workbook.createFromElement(container);
+            const input = container.querySelector('input')!;
+            // jsdom sees every input with the focus as active
+            input.matches = () => isActive;
+            input.focus();
+
+            expect(input.value).toBe('10000');
+            expect([input.selectionStart, input.selectionEnd]).toEqual(selection);
+        });
     });
 });
