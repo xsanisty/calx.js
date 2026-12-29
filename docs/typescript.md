@@ -82,6 +82,7 @@ sheet.configureCircularReference({
     maxIterations: 100, // stop after this many rounds
     maxChange: 0.001    // or when no result changes by more than this
 });
+workbook.calculate();
 ```
 
 To decide yourself when to stop, use `stopWhen` instead of `maxChange`. It is called after each round:
@@ -98,6 +99,8 @@ sheet.configureCircularReference({
 `iteration` is the number of rounds done, `change` the largest change in the last round, and `cells` the cells in the loop. `maxIterations` (100 by default) always applies, so raise it if you need more rounds.
 
 `build()` looks for circular references, `calculate()` does not. When a loop passes through cells filled by an array formula, call `build()` again after the first `calculate()`.
+
+Try it in the [circular reference example](../examples/jquery-circular-reference.html).
 
 ## Main methods
 

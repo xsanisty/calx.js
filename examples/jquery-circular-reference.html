@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Circular reference - Calx.js examples</title>
+    <link rel="stylesheet" href="../docs/docs.css">
+    <link rel="stylesheet" href="../examples/styles.css">
+    <script src="../examples/navigation.js"></script>
+</head>
+<body>
+    <main>
+        <h1>Circular reference</h1>
+        <p class="intro">The fee is a part of the loan, and the loan includes the fee. The two formulas are repeated until the rule below says to stop.</p>
+
+        <div id="example">
+            <div class="container">
+                <form id="loan">
+                    <h3>Loan</h3>
+
+                    <div class="form-group">
+                        <label for="amount">Amount you need</label>
+                        <input id="amount" data-cell="A1" data-var="AMOUNT" value="10000" data-format="currency">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="rate">Fee, as a part of the loan</label>
+                        <input id="rate" data-cell="A2" data-var="RATE" value="10%" data-format="percent">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="fee">Fee</label>
+                        <input id="fee" data-cell="B1" data-var="FEE" data-formula="LOAN*RATE" data-format="currency" readonly>
+                        <p class="help-text"><code>LOAN*RATE</code></p>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="total">Loan</label>
+                        <input id="total" data-cell="B2" data-var="LOAN" data-formula="AMOUNT+FEE" data-format="currency" readonly>
+                        <p class="help-text"><code>AMOUNT+FEE</code></p>
+                    </div>
+                </form>
+
+                <form>
+                    <h3>When to stop</h3>
+
+                    <div class="form-group">
+                        <label for="rule">Rule</label>
+                        <select id="rule">
+                            <option value="settled">The results settle</option>
+                            <option value="rounds">A number of rounds is done</option>
+                            <option value="target">The loan reaches a value, or the rounds are done</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="rounds">Rounds</label>
+                        <input type="number" id="rounds" value="3" min="1" max="100">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="target">Loan value</label>
+                        <input type="number" id="target" value="11000" min="0">
+                    </div>
+                </form>
+            </div>
+
+            <h3>Rounds</h3>
+            <table>
+                <thead>
+                    <tr><th>Round</th><th>Largest change</th><th>Fee</th><th>Loan</th></tr>
+                </thead>
+                <tbody id="progress"></tbody>
+            </table>
+        </div>
+    </main>
+
+    <!-- Load jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <!-- Load jQuery Calx -->
+    <script src="../dist/jquery.calx.js"></script>
+
+    <script>
+        const loan = $('#loan').calx();
+
+        function calculate() {
+            // A calculation continues from the last result, connect the form again to start over
+            loan.calx('destroy');
+            loan.calx();
+
+            const sheet = loan.calx('getSheet');
+            const valueOf = address => sheet.getCell(address).value;
+            const rounds = Number($('#rounds').val());
+            const target = Number($('#target').val());
+
+            // Each rule returns true to stop
+            const rules = {
+                settled: ({ change }) => change < 0.005,
+                rounds: ({ iteration }) => iteration >= rounds,
+                target: ({ iteration }) => iteration >= rounds || valueOf('B2') >= target
+            };
+            const rule = rules[$('#rule').val()];
+
+            $('#progress').empty();
+            $('#rounds').prop('disabled', rule === rules.settled);
+            $('#target').prop('disabled', rule !== rules.target);
+
+            sheet.configureCircularReference({
+                enabled: true,
+                maxIterations: 100,
+                stopWhen: progress => {
+                    const numbers = [progress.change, valueOf('B1'), valueOf('B2')].map(number => number.toFixed(2));
+                    const cells = [progress.iteration, ...numbers].map(text => $('<td>').text(text));
+                    $('#progress').append($('<tr>').append(cells));
+
+                    return rule(progress);
+                }
+            });
+            loan.calx('calculate');
+        }
+
+        $('#example').on('change', calculate);
+        calculate();
+    </script>
+</body>
+</html>

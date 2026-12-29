@@ -108,6 +108,19 @@ Call a method by name, for example `$('#form').calx('setCellValue', 'A1', 100)`.
 | `update()` | Add and remove cells after elements were added or removed |
 | `destroy()` | Disconnect the selected elements from their workbook |
 
+## Circular references
+
+Formulas that depend on each other are calculated once by default. To repeat them until the results settle, enable it on the sheet:
+
+```javascript
+const form = $('#form').calx();
+
+form.calx('getSheet').configureCircularReference({ enabled: true });
+form.calx('calculate');
+```
+
+With several sheets, enable it for each sheet involved. You can also limit the number of rounds, or decide yourself when to stop, see [Circular references](typescript.md#circular-references).
+
 ## Custom functions
 
 ```javascript
@@ -141,4 +154,5 @@ sheet.listen('calculated', function (event) {
 - [Data types](../examples/jquery-datatypes.html)
 - [Dynamic form](../examples/jquery-dynamic-form.html)
 - [Multiple sheets](../examples/jquery-multisheet.html)
+- [Circular reference](../examples/jquery-circular-reference.html)
 - [Quote builder with four sheets](../examples/jquery-advanced.html)

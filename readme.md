@@ -11,6 +11,7 @@ Version 3 is a TypeScript rewrite of jQuery Calx. Use it as a jQuery plugin, or 
 - More than 400 spreadsheet functions through [Formula.js](https://formulajs.info/)
 - Array formulas that spill into neighbouring cells
 - Multiple sheets, with references between them
+- [Circular references](docs/typescript.md#circular-references) that repeat until the results settle, or until your own rule says to stop
 - Named cells, custom functions and custom formatters
 - Input masks for currency, percent and number fields
 - Styles that depend on a cell's value
