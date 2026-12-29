@@ -9,9 +9,9 @@ import { EventDispatcher } from "./Utility/EventDispatcher";
 import { NameManager } from "./Workbook/NameManager";
 import { CellData, Data, NameData } from "./Workbook/Data";
 import { Comparator } from "./Utility/Comparator";
-import { DependencyTree } from "./Workbook/DependencyTree";
 import { DependencyBuilder } from "./Workbook/DependencyBuilder";
 import type { CalxElement } from "./Workbook/CalxElement";
+import { CircularReferences } from "./Workbook/CircularReferences";
 import { recalculateSheets } from "./Workbook/Recalculation";
 
 /**
@@ -35,12 +35,14 @@ export class Workbook {
     /** Cells with whole column/row references, on any sheet */
     public readonly dynamicCells : Set<Cell> = new Set();
 
-    private _deps!: DependencyTree;
     private _dependencyBuilder: DependencyBuilder;
     private _built: boolean = false;
 
-    /** Set of cell addresses that are part of circular references (format: "SheetName!Address") */
-    private _circularCells: Set<string> = new Set();
+    /** A change after build() that needs the dependencies to be built again */
+    private _needsBuild: boolean = false;
+
+    /** Cells that depend on each other, on any sheet */
+    public readonly circularReferences: CircularReferences = new CircularReferences();
 
     private constructor(
         parser      : FormulaInterpreter,
@@ -159,8 +161,7 @@ export class Workbook {
      * Calculate the whole workbook
      */
     public calculate() {
-        // Build dependency tree if not already built
-        if (!this._deps) {
+        if (!this._built || this._needsBuild) {
             this.build();
         }
 
@@ -169,22 +170,28 @@ export class Workbook {
     }
 
     /**
+     * Build again before the next calculate(), used when a change can affect what other
+     * formulas refer to
+     */
+    public requestBuild(): void {
+        this._needsBuild = true;
+    }
+
+    /**
      * Build the workbook, create dependency tree, and other necessary things
      */
     public build() {
         // Mark as built
         this._built = true;
+        this._needsBuild = false;
 
         // Build dependency trees for each sheet
         for (const sheetName in this._sheets) {
-            this._sheets[sheetName].buildDependencyTree();
+            this._sheets[sheetName].buildDependencyTree(false);
         }
 
         // Check for circular references across all sheets
         this.checkCircularReference();
-
-        // Build workbook-level dependency tree (for cross-sheet dependencies)
-        // This will be implemented when we have a complete cell registry
     }
 
     /**
@@ -198,100 +205,9 @@ export class Workbook {
             throw new Error('Workbook must be built before checking for circular references. Call build() first.');
         }
 
-        // Clear existing circular cells
-        this._circularCells.clear();
-
-        // Check each sheet for circular references
-        for (const sheetName in this._sheets) {
-            const sheet = this._sheets[sheetName];
-
-            // Get all cells from the sheet
-            const allCells = sheet.cells;
-
-            // Iterate through all cells in the sheet
-            for (const address in allCells) {
-                const cell = allCells[address];
-                if (cell.formula) {
-                    // Check for circular reference starting from this cell
-                    const visited = new Set<string>();
-                    const path: string[] = [];
-
-                    this._checkCellForCircularReference(cell, sheetName, visited, path);
-                }
-            }
-        }
-    }
-
-    /**
-     * Recursively check a cell for circular references
-     * Marks all cells in circular chains for tracking
-     * @private
-     */
-    private _checkCellForCircularReference(
-        cell: Cell,
-        sheetName: string,
-        visited: Set<string>,
-        path: string[]
-    ): void {
-        const fullAddress = `${sheetName}!${cell.address}`;
-
-        // If we've seen this cell in the current path, we have a circular reference
-        if (path.includes(fullAddress)) {
-            // Mark all cells in the circular chain as circular
-            const startIndex = path.indexOf(fullAddress);
-            for (let i = startIndex; i < path.length; i++) {
-                this._circularCells.add(path[i]);
-            }
-            this._circularCells.add(fullAddress);
-            return; // Don't continue exploring this path
-        }
-
-        // If we've already fully explored this cell in another path, skip it
-        if (visited.has(fullAddress)) {
-            return;
-        }
-
-        // Add to current path
-        path.push(fullAddress);
-
-        // Get precedents (cells this cell depends on)
-        const precedents = cell.getPrecedents();
-
-        if (precedents) {
-            // Check local precedents (same sheet)
-            for (const address in precedents) {
-                const precedent = precedents[address];
-                if (precedent && precedent.formula) {
-                    this._checkCellForCircularReference(precedent, sheetName, visited, path);
-                }
-            }
-        }
-
-        // Check remote precedents (cross-sheet references)
-        // We need to access the workbook's sheets to find the cell's sheet
-        const cellSheet = this._findCellSheet(cell);
-        if (cellSheet) {
-            // Access remote precedents through type assertion since it's protected
-            const remotePrecedents = (cell as any).remotePrecedents as Record<string, Cell>;
-            if (remotePrecedents) {
-                for (const key in remotePrecedents) {
-                    const precedent = remotePrecedents[key];
-                    if (precedent && precedent.formula) {
-                        // Find which sheet this precedent belongs to
-                        const precedentSheet = this._findCellSheet(precedent);
-                        if (precedentSheet) {
-                            this._checkCellForCircularReference(precedent, precedentSheet.name, visited, path);
-                        }
-                    }
-                }
-            }
-        }
-
-        // Remove from current path (backtrack)
-        path.pop();
-
-        // Mark as fully visited
-        visited.add(fullAddress);
+        this.circularReferences.check(
+            Object.values(this._sheets).flatMap(sheet => Object.values(sheet.cells).filter(cell => cell.formula))
+        );
     }
 
     /**
@@ -301,35 +217,7 @@ export class Workbook {
      * @returns true if the cell is in a circular reference chain
      */
     public isInCircularReference(cell: Cell, sheetName: string): boolean {
-        const fullAddress = `${sheetName}!${cell.address}`;
-
-        // Check workbook-level circular references (cross-sheet)
-        if (this._circularCells.has(fullAddress)) {
-            return true;
-        }
-
-        // Check sheet-level circular references (within-sheet)
-        const sheet = this._sheets[sheetName];
-        if (sheet && sheet.isInCircularReference(cell)) {
-            return true;
-        }
-
-        return false;
-    }
-
-    /**
-     * Find which sheet a cell belongs to
-     * @private
-     */
-    private _findCellSheet(cell: Cell): Sheet | null {
-        for (const sheetName in this._sheets) {
-            const sheet = this._sheets[sheetName];
-            const cells = sheet.cells;
-            if (cells[cell.address] === cell) {
-                return sheet;
-            }
-        }
-        return null;
+        return this._sheets[sheetName]?.isInCircularReference(cell) ?? false;
     }
 
     /**
@@ -384,6 +272,7 @@ export class Workbook {
         }
 
         this._sheets[name] = sheet;
+        this.requestBuild();
         const context = this._parser?.getContext();
         if (context) {
             context.sheets[name] = sheet;

@@ -29,6 +29,7 @@ Workbooks and sheets:
 - `workbook.exportJSON()` saves a workbook, with its names, variables and formats. `Calx.createWorkbookFromData()` loads it again.
 - `sheet.loadArray()`, `sheet.moveRange()` and `sheet.copyRange()`.
 - `sheet.removeCell()`.
+- `stopWhen` in `sheet.configureCircularReference()`, a function that decides when to stop repeating a [circular reference](docs/typescript.md#circular-references).
 - Names can belong to one sheet, so several sheets can use the same `data-var`.
 
 Pages:
@@ -54,6 +55,7 @@ Formulas:
 - `SWITCH` gave `#ERROR!` when its default was a calculation.
 - `SUM({1,2,3})` gave 0.
 - Circular references with `sheet.configureCircularReference()` were not repeated when it was called before `workbook.build()`, when a value changed later, or when the loop included several sheets.
+- `workbook.calculate()` built all dependencies and looked for circular references every time. Now `build()` does this.
 
 jQuery plugin:
 

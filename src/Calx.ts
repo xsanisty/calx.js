@@ -18,6 +18,7 @@ export type { Data, CellData, NameData } from "./Calx/Workbook/Data";
 export type { Sheet } from "./Calx/Sheet";
 export type { Cell } from "./Calx/Cell";
 export type { Range } from "./Calx/Range";
+export type { CircularReferenceConfig, CircularReferenceProgress } from "./Calx/Workbook/CircularReferenceConfig";
 export type { FormatterInterface } from "./Calx/Cell/Formatter";
 
 // Export classes

@@ -7,8 +7,6 @@ export declare class DependencyTree {
     private builder;
     protected depTree: Record<string, Cell>;
     protected cellRegistry: CellRegistry;
-    /** Set of cell addresses that are part of circular references */
-    private circularCells?;
     constructor(cellRegistry: CellRegistry, dispatcher: EventDispatcher, builder: DependencyBuilder);
     private buildTree;
     private _updateGraph;
@@ -39,12 +37,6 @@ export declare class DependencyTree {
      * Get the depth level of the tree
      */
     getDepth(): number;
-    /**
-     * Check if a cell is part of a circular reference
-     * @param cell The cell to check (can be Cell object or address string)
-     * @returns true if the cell is in a circular reference chain
-     */
-    isInCircularReference(cell: Cell | string): boolean;
     /**
      * This will check for circular references in the dependency tree
      * @returns true if circular reference found, false otherwise

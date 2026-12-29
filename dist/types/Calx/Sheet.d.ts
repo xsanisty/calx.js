@@ -125,8 +125,10 @@ export declare class Sheet {
     eval(formula: string): any;
     /**
      * Build dependency tree for all registered cells
+     *
+     * @param checkCircular also look for circular references
      */
-    buildDependencyTree(): void;
+    buildDependencyTree(checkCircular?: boolean): void;
     /**
      * Rebuild dependencies for a specific cell based on its current formula
      * Called when a cell's formula changes
