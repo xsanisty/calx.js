@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.1.1 (29 December 2026)
+
+- Chevrotain, the parser library, is no longer installed with the package. All builds already contain it, and the separate copy caused security warnings from `npm audit`.
+- The package includes the licenses of the libraries inside the builds.
+
 ## 3.1.0 (29 December 2026)
 
 Changes since 3.0.1.
