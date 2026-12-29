@@ -85,6 +85,9 @@ function findFiles(directory) {
     });
 }
 
+// Nothing in the public definitions uses these, and they would need Chevrotain to be installed
+fs.rmSync(path.join(TYPES, 'Calx/Parser/Chevrotain'), { recursive: true, force: true });
+
 findFiles(TYPES).forEach(file => {
     const text = fs.readFileSync(file, 'utf8');
     const grouped = groupMembers(text, file);
