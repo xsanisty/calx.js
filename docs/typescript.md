@@ -72,6 +72,18 @@ Calx.setFormula('DISCOUNT', (price: number, percent: number) => price * (1 - per
 sheet.createCell('B1', { formula: '=DISCOUNT(A1, 0.15)' });
 ```
 
+## Circular references
+
+Formulas that depend on each other are calculated once by default. To repeat them until the results settle, enable it for each sheet involved:
+
+```typescript
+sheet.configureCircularReference({
+    enabled: true,
+    maxIterations: 100, // stop after this many rounds
+    maxChange: 0.001    // or when no result changes by more than this
+});
+```
+
 ## Main methods
 
 | Workbook | Description |

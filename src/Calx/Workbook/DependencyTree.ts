@@ -3,18 +3,11 @@ import { CellEvent } from "../Cell/CellEvent";
 import { EventDispatcher } from "../Utility/EventDispatcher";
 import { DependencyBuilder } from "./DependencyBuilder";
 import { CellRegistry } from "../Sheet/CellRegistry";
-import { CircularReferenceConfig } from "./CircularReferenceConfig";
-import { recalculate } from "./Recalculation";
 
 export class DependencyTree {
 
     protected depTree : Record<string, Cell> = {};
     protected cellRegistry : CellRegistry;
-    protected circularConfig: CircularReferenceConfig = {
-        enabled: false,
-        maxIterations: 100,
-        maxChange: 0.001
-    };
 
     /** Set of cell addresses that are part of circular references */
     private circularCells?: Set<string>;
@@ -152,24 +145,6 @@ export class DependencyTree {
     }
 
     /**
-     * Configure circular reference handling
-     * @param config Configuration for iterative calculation
-     */
-    public configureCircularReference(config: Partial<CircularReferenceConfig>): void {
-        this.circularConfig = {
-            ...this.circularConfig,
-            ...config
-        };
-    }
-
-    /**
-     * Get current circular reference configuration
-     */
-    public getCircularReferenceConfig(): CircularReferenceConfig {
-        return { ...this.circularConfig };
-    }
-
-    /**
      * Check if a cell is part of a circular reference
      * @param cell The cell to check (can be Cell object or address string)
      * @returns true if the cell is in a circular reference chain
@@ -285,75 +260,6 @@ export class DependencyTree {
         }
 
         return circularCells;
-    }
-
-    /**
-     * Resolve circular references using iterative calculation
-     * @param cells Optional array of cells to calculate. If not provided, calculates all circular cells
-     * @returns Number of iterations performed, or -1 if circular references not enabled
-     */
-    public resolveCircularReferences(cells?: Cell[]): number {
-        if (!this.circularConfig.enabled) {
-            return -1;
-        }
-
-        const cellsToCalculate = cells || this.getCircularCells();
-        if (cellsToCalculate.length === 0) {
-            return 0;
-        }
-
-        let iteration = 0;
-        let maxChange = Infinity;
-
-        while (iteration < this.circularConfig.maxIterations && maxChange > this.circularConfig.maxChange) {
-            iteration++;
-            maxChange = 0;
-
-            // Calculate all circular cells in this iteration
-            for (const cell of cellsToCalculate) {
-                const oldValue = cell.value;
-                cell.evaluate();
-                const newValue = cell.value;
-
-                // Calculate change
-                const change = this.calculateChange(oldValue, newValue);
-                if (change > maxChange) {
-                    maxChange = change;
-                }
-            }
-
-            // Check if we've converged
-            if (maxChange <= this.circularConfig.maxChange) {
-                break;
-            }
-        }
-
-        // Cells outside the loop follow once, with the final values
-        const circular = new Set<Cell>(cellsToCalculate);
-        const dependents = cellsToCalculate
-            .flatMap(cell => cell.getAffectedCells())
-            .filter(cell => !circular.has(cell));
-        recalculate(dependents, [], true);
-
-        return iteration;
-    }
-
-    /**
-     * Calculate the absolute change between two values
-     */
-    private calculateChange(oldValue: any, newValue: any): number {
-        // Handle non-numeric values
-        if (typeof oldValue !== 'number' || typeof newValue !== 'number') {
-            return oldValue === newValue ? 0 : 1;
-        }
-
-        // Handle NaN and Infinity
-        if (isNaN(oldValue) || isNaN(newValue) || !isFinite(oldValue) || !isFinite(newValue)) {
-            return oldValue === newValue ? 0 : 1;
-        }
-
-        // Calculate absolute change
-        return Math.abs(newValue - oldValue);
     }
 
     private _getDepth(tree : Record<string, Cell>) : number {

@@ -6,7 +6,8 @@ import { SheetEvent, SheetState } from './Sheet/SheetEvent';
 import { CellRegistry } from './Sheet/CellRegistry';
 import { DependencyTree } from './Workbook/DependencyTree';
 import { DependencyBuilder } from './Workbook/DependencyBuilder';
-import { recalculate } from './Workbook/Recalculation';
+import { recalculate, recalculateSheets } from './Workbook/Recalculation';
+import { CircularReferenceConfig } from './Workbook/CircularReferenceConfig';
 import { CellData } from './Workbook/Data';
 import { strToNum, numToStr, translateFormula, updateMovedReferences, getCellsInRange } from './Utility/Utility';
 
@@ -22,6 +23,7 @@ export class Sheet {
     private _variables : Record<string, any> = {};
     private _depTree!: DependencyTree;
     private _autoCalculate : boolean = true;
+    private _circularConfig : CircularReferenceConfig = { enabled : false, maxIterations : 100, maxChange : 0.001 };
     private _spillRegions : Map<Cell, SpillRegion> = new Map();
 
     public needCalculate!: Array<string>;
@@ -173,8 +175,7 @@ export class Sheet {
             this._cells.each((cell: Cell) => cell.markAsDirty());
             this.recalculateDirtyCells();
         } else {
-            recalculate(this.getPendingCells(), [], true);
-            this.resolveCircularReferences();
+            recalculateSheets([this]);
         }
 
         this.dispatcher.resumeListener();
@@ -268,15 +269,7 @@ export class Sheet {
      * Build dependency tree for all registered cells
      */
     public buildDependencyTree() : void {
-        // Preserve circular reference configuration if dependency tree already exists
-        const circularConfig = this._depTree ? this._depTree.getCircularReferenceConfig() : undefined;
-
         this._depTree = this.workbook.dependencyBuilder.build(this._cells, this);
-
-        // Restore circular reference configuration after rebuilding
-        if (circularConfig) {
-            this._depTree.configureCircularReference(circularConfig);
-        }
     }
 
     /**
@@ -324,26 +317,15 @@ export class Sheet {
      * Configure circular reference handling for this sheet
      * @param config Configuration for iterative calculation
      */
-    public configureCircularReference(config: Partial<import('./Workbook/CircularReferenceConfig').CircularReferenceConfig>): void {
-        if (this._depTree) {
-            this._depTree.configureCircularReference(config);
-        }
+    public configureCircularReference(config: Partial<CircularReferenceConfig>): void {
+        this._circularConfig = { ...this._circularConfig, ...config };
     }
 
     /**
      * Get circular reference configuration
      */
-    public getCircularReferenceConfig(): import('./Workbook/CircularReferenceConfig').CircularReferenceConfig | null {
-        return this._depTree ? this._depTree.getCircularReferenceConfig() : null;
-    }
-
-    /**
-     * Iterate over circular references until they settle, if enabled for this sheet
-     */
-    public resolveCircularReferences(): void {
-        if (this._depTree?.getCircularReferenceConfig().enabled && this._depTree.checkCircularReference()) {
-            this._depTree.resolveCircularReferences();
-        }
+    public getCircularReferenceConfig(): CircularReferenceConfig {
+        return { ...this._circularConfig };
     }
 
     /**

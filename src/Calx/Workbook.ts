@@ -12,7 +12,7 @@ import { Comparator } from "./Utility/Comparator";
 import { DependencyTree } from "./Workbook/DependencyTree";
 import { DependencyBuilder } from "./Workbook/DependencyBuilder";
 import type { CalxElement } from "./Workbook/CalxElement";
-import { recalculate } from "./Workbook/Recalculation";
+import { recalculateSheets } from "./Workbook/Recalculation";
 
 /**
  * Create parser instance with shared context
@@ -165,15 +165,7 @@ export class Workbook {
         }
 
         // Calculate all sheets together, formulas may refer back and forth between them
-        recalculate(
-            Object.values(this._sheets).flatMap(sheet => sheet.getPendingCells()),
-            [],
-            true
-        );
-
-        for (const sheetName in this._sheets) {
-            this._sheets[sheetName].resolveCircularReferences();
-        }
+        recalculateSheets(Object.values(this._sheets));
     }
 
     /**
