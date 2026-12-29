@@ -196,6 +196,28 @@
                     A formula that returns several values fills the cells next to it. If one of those cells is
                     already in use, the formula shows <code>#SPILL!</code> until that cell is cleared.
                 </p>
+
+                <h3 id="circular-references">Circular references</h3>
+                <p>
+                    Formulas that depend on each other are calculated once by default. To repeat them, enable it for
+                    each sheet involved:
+                </p>
+                <pre><code class="language-javascript">// const sheet = $('#form').calx('getSheet');
+sheet.configureCircularReference({
+    enabled: true,
+    maxIterations: 100, // stop after this many rounds
+    maxChange: 0.001    // or when no result changes by more than this
+});</code></pre>
+                <p>Use <code>stopWhen</code> instead of <code>maxChange</code> to decide yourself when to stop. It is called after each round:</p>
+                <pre><code class="language-javascript">sheet.configureCircularReference({
+    enabled: true,
+    stopWhen: ({ iteration, change }) =&gt;
+        iteration &gt;= 50 || sheet.getCell('A1').value &gt;= 5000
+});</code></pre>
+                <p>
+                    Then calculate, with <code>$('#form').calx('calculate')</code> or <code>workbook.calculate()</code>.
+                    See the <a href="../examples/jquery-circular-reference.html">circular reference example</a>.
+                </p>
             </section>
 
             <section id="api">
@@ -393,6 +415,7 @@ import { Calx, Workbook, Sheet } from '@xsanisty/calxjs-vue';
                     <li><a href="../examples/jquery-dynamic-form.html">Dynamic form</a></li>
                     <li><a href="../examples/jquery-multisheet.html">Multiple sheets</a></li>
                     <li><a href="../examples/jquery-mortgage.html">Mortgage calculator</a></li>
+                    <li><a href="../examples/jquery-circular-reference.html">Circular reference</a></li>
                     <li><a href="../examples/jquery-advanced.html">Quote builder with four sheets</a></li>
                 </ul>
 

@@ -12,6 +12,7 @@ import { CellEvent } from './Calx/Cell/CellEvent';
 import { SheetElements, rebuildDependencies } from './Calx/Workbook/SheetElements';
 import { FormatterInterface } from './Calx/Cell/Formatter';
 import { isDateInput, toDateInputValue } from './Calx/Utility/DateInput';
+import { showForEditing } from "./Calx/Utility/EditInput";
 
 export interface JQueryCalxOptions {
     data?: Record<string, SheetData | CellConfig>;
@@ -389,8 +390,7 @@ declare const $: any;
             if (cellAddress) {
                 const cell = sheet.getCellDirect(cellAddress);
                 if (cell) {
-                    const rawValue = cell.value;
-                    $input.val(rawValue != null ? String(rawValue) : '');
+                    showForEditing(this as HTMLInputElement, cell.value);
                 }
             }
         });

@@ -13,6 +13,7 @@
             ['examples/jquery-dynamic-form.html', 'Dynamic form'],
             ['examples/jquery-multisheet.html', 'Multiple sheets'],
             ['examples/jquery-mortgage.html', 'Mortgage calculator'],
+            ['examples/jquery-circular-reference.html', 'Circular reference'],
             ['examples/jquery-advanced.html', 'Quote builder'],
             ['examples/jquery-thin-build-example.html', 'Thin build']
         ],
