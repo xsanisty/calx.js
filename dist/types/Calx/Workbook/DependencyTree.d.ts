@@ -2,13 +2,11 @@ import { Cell } from "../Cell";
 import { EventDispatcher } from "../Utility/EventDispatcher";
 import { DependencyBuilder } from "./DependencyBuilder";
 import { CellRegistry } from "../Sheet/CellRegistry";
-import { CircularReferenceConfig } from "./CircularReferenceConfig";
 export declare class DependencyTree {
     private dispatcher;
     private builder;
     protected depTree: Record<string, Cell>;
     protected cellRegistry: CellRegistry;
-    protected circularConfig: CircularReferenceConfig;
     /** Set of cell addresses that are part of circular references */
     private circularCells?;
     constructor(cellRegistry: CellRegistry, dispatcher: EventDispatcher, builder: DependencyBuilder);
@@ -42,15 +40,6 @@ export declare class DependencyTree {
      */
     getDepth(): number;
     /**
-     * Configure circular reference handling
-     * @param config Configuration for iterative calculation
-     */
-    configureCircularReference(config: Partial<CircularReferenceConfig>): void;
-    /**
-     * Get current circular reference configuration
-     */
-    getCircularReferenceConfig(): CircularReferenceConfig;
-    /**
      * Check if a cell is part of a circular reference
      * @param cell The cell to check (can be Cell object or address string)
      * @returns true if the cell is in a circular reference chain
@@ -66,15 +55,5 @@ export declare class DependencyTree {
      * @returns Array of cells that are part of circular reference chains
      */
     getCircularCells(): Cell[];
-    /**
-     * Resolve circular references using iterative calculation
-     * @param cells Optional array of cells to calculate. If not provided, calculates all circular cells
-     * @returns Number of iterations performed, or -1 if circular references not enabled
-     */
-    resolveCircularReferences(cells?: Cell[]): number;
-    /**
-     * Calculate the absolute change between two values
-     */
-    private calculateChange;
     private _getDepth;
 }

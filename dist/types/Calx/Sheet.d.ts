@@ -2,6 +2,7 @@ import { Workbook } from './Workbook';
 import { Cell } from './Cell';
 import { Range } from './Range';
 import { EventDispatcher } from './Utility/EventDispatcher';
+import { CircularReferenceConfig } from './Workbook/CircularReferenceConfig';
 import { CellData } from './Workbook/Data';
 type SpillRegion = {
     startRow: number;
@@ -17,6 +18,7 @@ export declare class Sheet {
     private _variables;
     private _depTree;
     private _autoCalculate;
+    private _circularConfig;
     private _spillRegions;
     needCalculate: Array<string>;
     needRender: Array<any>;
@@ -135,15 +137,11 @@ export declare class Sheet {
      * Configure circular reference handling for this sheet
      * @param config Configuration for iterative calculation
      */
-    configureCircularReference(config: Partial<import('./Workbook/CircularReferenceConfig').CircularReferenceConfig>): void;
+    configureCircularReference(config: Partial<CircularReferenceConfig>): void;
     /**
      * Get circular reference configuration
      */
-    getCircularReferenceConfig(): import('./Workbook/CircularReferenceConfig').CircularReferenceConfig | null;
-    /**
-     * Iterate over circular references until they settle, if enabled for this sheet
-     */
-    resolveCircularReferences(): void;
+    getCircularReferenceConfig(): CircularReferenceConfig;
     /**
      * Check if a cell is part of a circular reference
      * @param cell The cell to check (can be Cell object or address string)

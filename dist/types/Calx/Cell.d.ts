@@ -6,7 +6,7 @@ import { FormatterInterface } from './Cell/Formatter';
  * Cell object, hold single value or formula
  */
 export declare class Cell {
-    protected sheet: Sheet;
+    readonly sheet: Sheet;
     protected _type: DataType;
     private _value;
     private _dateValue?;
@@ -176,6 +176,8 @@ export declare class Cell {
      * Get cells that need to be evaluated again when this cell changes
      */
     getAffectedCells(): Cell[];
+    /** Check if the formula refers to its own cell */
+    dependsOnItself(): boolean;
     getStringValue(): string;
     getNumericValue(): number;
     /**

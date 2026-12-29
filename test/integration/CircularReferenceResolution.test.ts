@@ -299,4 +299,105 @@ describe('Circular Reference Resolution', () => {
             expect(result).toBeLessThan(110);
         });
     });
+
+    describe('Results', () => {
+        const config = { enabled: true, maxIterations: 100, maxChange: 1e-6 };
+
+        // A2 and A3 depend on each other, A4 depends on both
+        const createLoop = (configureAt: 'start' | 'before build' | 'after build') => {
+            const workbook = Calx.createWorkbook();
+            const sheet = workbook.createSheet('Sheet1');
+
+            if (configureAt === 'start') sheet.configureCircularReference(config);
+            sheet.createCell('A1', { value: 100 });
+            sheet.createCell('A2', { formula: '=A1+A3*0.1' });
+            sheet.createCell('A3', { formula: '=A2*0.5' });
+            sheet.createCell('A4', { formula: '=A2+A3' });
+            if (configureAt === 'before build') sheet.configureCircularReference(config);
+            workbook.build();
+            if (configureAt === 'after build') sheet.configureCircularReference(config);
+            workbook.calculate();
+
+            return sheet;
+        };
+
+        const expectValues = (sheet: any, values: Record<string, number>) => {
+            for (const address in values) {
+                expect(sheet.getCell(address).value).toBeCloseTo(values[address], 3);
+            }
+        };
+
+        test.each(['start', 'before build', 'after build'] as const)('settles when enabled at: %s', (configureAt) => {
+            expectValues(createLoop(configureAt), { A2: 105.263, A3: 52.632, A4: 157.895 });
+        });
+
+        test('settles again when a value changes, without calculate()', () => {
+            const sheet = createLoop('after build');
+            sheet.getCell('A1').value = 200;
+
+            expectValues(sheet, { A2: 210.526, A3: 105.263, A4: 315.789 });
+        });
+
+        test('settles a loop across sheets', () => {
+            const workbook = Calx.createWorkbook();
+            const first = workbook.createSheet('First');
+            const second = workbook.createSheet('Second');
+
+            first.createCell('A1', { value: 100 });
+            first.createCell('A2', { formula: '=A1+Second!A2*0.1' });
+            second.createCell('A2', { formula: '=First!A2*0.5' });
+            first.configureCircularReference(config);
+            second.configureCircularReference(config);
+            workbook.build();
+            workbook.calculate();
+            expectValues(first, { A2: 105.263 });
+            expectValues(second, { A2: 52.632 });
+
+            first.getCell('A1').value = 200;
+            expectValues(first, { A2: 210.526 });
+            expectValues(second, { A2: 105.263 });
+        });
+
+        test('settles a loop that depends on another loop', () => {
+            const workbook = Calx.createWorkbook();
+            const sheet = workbook.createSheet('Sheet1');
+
+            sheet.configureCircularReference(config);
+            sheet.createCell('D1', { formula: '=C1+D1*0.5' });   // 2 * C1
+            sheet.createCell('C1', { formula: '=A1+1' });
+            sheet.createCell('A1', { formula: '=5+A1*0.5' });    // 10
+            workbook.build();
+            workbook.calculate();
+
+            expectValues(sheet, { A1: 10, C1: 11, D1: 22 });
+        });
+
+        test('repeats no more than maxIterations for each calculation', () => {
+            const workbook = Calx.createWorkbook();
+            const sheet = workbook.createSheet('Sheet1');
+
+            sheet.createCell('A1', { formula: '=A1+1' });
+            workbook.build();
+            workbook.calculate();
+            sheet.configureCircularReference({ enabled: true, maxIterations: 10 });
+
+            const before = sheet.getCell('A1').value;
+            workbook.calculate();
+
+            expect(sheet.getCell('A1').value).toBe(before + 10);
+        });
+
+        test('calculates a loop once when not enabled', () => {
+            const workbook = Calx.createWorkbook();
+            const sheet = workbook.createSheet('Sheet1');
+
+            sheet.createCell('A1', { formula: '=A1+1' });
+            workbook.build();
+            workbook.calculate();
+            const before = sheet.getCell('A1').value;
+            workbook.calculate();
+
+            expect(sheet.getCell('A1').value).toBe(before);
+        });
+    });
 });

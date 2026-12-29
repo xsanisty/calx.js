@@ -53,6 +53,7 @@ Formulas:
 - `CHOOSE` gave 0 for a position with decimals.
 - `SWITCH` gave `#ERROR!` when its default was a calculation.
 - `SUM({1,2,3})` gave 0.
+- Circular references with `sheet.configureCircularReference()` were not repeated when it was called before `workbook.build()`, when a value changed later, or when the loop included several sheets.
 
 jQuery plugin:
 

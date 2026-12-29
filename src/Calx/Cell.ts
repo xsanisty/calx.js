@@ -51,7 +51,7 @@ export class Cell {
 
     constructor(
         address : string,
-        protected sheet : Sheet,
+        public readonly sheet : Sheet,
         protected _type : DataType = DataType.NUMBER
     ) {
         this.address = address;
@@ -702,6 +702,12 @@ export class Cell {
         affected.delete(this);
 
         return [...affected];
+    }
+
+    /** Check if the formula refers to its own cell */
+    public dependsOnItself() : boolean {
+        return Object.values(this.getDependents()).includes(this) ||
+            this.dependsOnAddress(this.address, this.sheet.name);
     }
 
     public getStringValue() : string {
