@@ -60,10 +60,3 @@ cell.getSpillAnchor(): string | null
 ```
 
 `sheet.spill()` writes values without a formula and returns `false` if the range is blocked.
-
-## Source and tests
-
-- `src/Calx/Cell.ts`: spilling and spill ownership
-- `src/Calx/Sheet.ts`: spill ranges and the public methods
-- `src/Calx/Workbook/Recalculation.ts`: calculation order
-- `test/integration/ArraySpilling.test.ts`, `ArrayFormula.test.ts` and `ArrayRecalculation.test.ts`

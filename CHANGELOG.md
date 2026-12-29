@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.1.0 (not released yet)
+## 3.1.0 (29 December 2026)
 
 Changes since 3.0.1.
 

@@ -38,7 +38,7 @@ The thin builds leave out Formula.js and are about 40% smaller (210 KB instead o
 <script src="node_modules/@xsanisty/calxjs/dist/calx.thin.js"></script>
 ```
 
-See the [thin build guide](docs/THIN_BUILD.md).
+See the [thin build guide](docs/builds.md).
 
 ## Usage
 
@@ -126,12 +126,15 @@ import { Calx, Workbook, Sheet } from '@xsanisty/calxjs-vue';
 
 ## Guides
 
-- [jQuery plugin](docs/JQUERY_PLUGIN.md)
-- [TypeScript](docs/TYPESCRIPT_README.md)
-- [Array formulas and spilling](docs/ARRAY_SPILLING_SUMMARY.md)
-- [Dates](docs/DATE_HANDLING.md)
-- [Migrating from 2.x](docs/index.html#migration)
-- [Build sizes](docs/BUILD_SIZES.md)
+- [jQuery plugin](docs/jquery-plugin.md)
+- [Core API and TypeScript](docs/typescript.md)
+- [Formatters](docs/formatters.md)
+- [Array formulas and spilling](docs/array-formulas.md)
+- [Dates](docs/dates.md)
+- [Builds](docs/builds.md)
+- [Migrating from 2.x](docs/migration.md)
+
+For contributors: [Architecture](docs/architecture.md) and [Testing](docs/testing.md).
 
 ## Development
 
