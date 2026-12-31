@@ -200,6 +200,16 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
     }
 
     /**
+     * Number of a text in a calculation, such as '1.50'. Texts are joined with &, not with +
+     */
+    private toOperand(value: any): any {
+        if (typeof value !== 'string') return value;
+
+        const number = Number(value); // An empty text is 0
+        return isNaN(number) ? '#VALUE!' : number;
+    }
+
+    /**
      * Perform array operation - applies operation element-wise if either operand is an array
      */
     private arrayOperation(left: any, right: any, operation: (a: any, b: any) => any): any {
@@ -207,7 +217,10 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
             // Check for error values first
             if (this.isError(a)) return a;
             if (this.isError(b)) return b;
-            return operation(a, b);
+
+            const left = this.toOperand(a);
+            const right = this.toOperand(b);
+            return left === '#VALUE!' || right === '#VALUE!' ? '#VALUE!' : operation(left, right);
         });
     }
 
@@ -352,7 +365,7 @@ export class CalxInterpreter extends parserInstance.getBaseCstVisitorConstructor
         if (ctx.Minus) {
             // Handle unary minus (negation)
             const value = this.visit(ctx.unaryExpression[0]);
-            return this.mapElements([value], a => this.isError(a) ? a : -a);
+            return this.arrayOperation(0, value, (a, b) => a - b);
         } else {
             // Otherwise, process the atomic expression
             return this.visit(ctx.atomicExpression[0]);

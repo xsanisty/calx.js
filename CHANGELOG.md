@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The text result of a formula was cut to its first number: `=30 & " years"` gave `30`, and `=TEXT(1234.5, "#,##0.00")` gave `1`. The whole text is kept now. A result such as `"30"` is still a number.
+- `+` only adds, as in Excel. Before, it also joined texts: `="a" + 1` gave `a1` and is `#VALUE!` now, and `="10" + "5"` gave `105` and is `15` now. Use `&` to join texts.
+- Other calculations with a text that is not a number give `#VALUE!` instead of `NaN`.
+
 ## 3.1.2 (29 December 2026)
 
 - Entering a formatted input with Tab did not select its text, so typing added to the old value instead of replacing it. This was the case with and without jQuery.
