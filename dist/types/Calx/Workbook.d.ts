@@ -88,6 +88,11 @@ export declare class Workbook {
      */
     requestBuild(): void;
     /**
+     * Build and calculate all formulas again with the next calculate(), after a name or sheet
+     * was added or removed. Formulas may have an error because it was missing
+     */
+    requestCalculation(): void;
+    /**
      * Build the workbook, create dependency tree, and other necessary things
      */
     build(): void;

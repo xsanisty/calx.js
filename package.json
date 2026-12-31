@@ -1,6 +1,6 @@
 {
   "name": "@xsanisty/calxjs",
-  "version": "3.1.2",
+  "version": "3.2.0",
   "description": "Spreadsheet Calculation Engine",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -25,9 +25,15 @@
   },
   "typesVersions": {
     "*": {
-      "jquery": ["./dist/types/jquery.calx.d.ts"],
-      "thin": ["./dist/calx.thin.d.ts"],
-      "jquery-thin": ["./dist/types/jquery.calx.d.ts"]
+      "jquery": [
+        "./dist/types/jquery.calx.d.ts"
+      ],
+      "thin": [
+        "./dist/calx.thin.d.ts"
+      ],
+      "jquery-thin": [
+        "./dist/types/jquery.calx.d.ts"
+      ]
     }
   },
   "files": [

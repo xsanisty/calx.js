@@ -7,6 +7,7 @@ import { SheetEvent } from "./SheetEvent";
 
 export class CellRegistry {
     private cells : Record<string, Cell> = {};
+    private placeholders = new WeakSet<Cell>();          // Cells made by get(), such as those a formula refers to
 
     constructor(
         private sheet : Sheet,
@@ -35,6 +36,7 @@ export class CellRegistry {
             // create new cell on-the-fly if it doesn't exist
             const cell = new Cell(address, this.sheet);
             this.cells[address] = cell;
+            this.placeholders.add(cell);
             this.event.dispatch(SheetEvent.CELL_CREATED, {cell : cell});
             return cell;
         }
@@ -47,9 +49,14 @@ export class CellRegistry {
     public create (address : string, data : CellData) : Cell {
         const existing = this.has(address) ? this.cells[address] : undefined;
 
-        // A cell filled by an array formula can be taken over
-        if (existing && !existing.isSpillResult()) {
+        // A cell filled by an array formula, or only known from a formula, can be taken over
+        const isPlaceholder = existing && this.placeholders.has(existing) && !existing.formula && existing.isEmpty();
+        if (existing && !existing.isSpillResult() && !isPlaceholder) {
             throw new Error(`Cell ${address} already exists`);
+        }
+
+        if (existing) {
+            this.placeholders.delete(existing);
         }
 
         const type = data.type as DataType | undefined;
@@ -58,9 +65,6 @@ export class CellRegistry {
         if (existing && type) {
             existing.type = type;
         }
-
-        // Register the cell first, setting the value may trigger calculation that looks it up
-        this.cells[cell.address] = cell;
 
         // Add cell to registry FIRST, before setting any properties
         // This prevents issues where setting a value triggers auto-calculation
