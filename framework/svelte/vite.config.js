@@ -11,7 +11,9 @@ export default defineConfig(({ mode }) => {
         lib: {
           entry: 'src/index.js',
           name: 'CalxSvelte',
-          fileName: 'index'
+          fileName: 'index',
+          // Vite 6 would name it after the package
+          cssFileName: 'style'
         },
         rollupOptions: {
           external: ['svelte', 'svelte/internal', '@xsanisty/calxjs'],
