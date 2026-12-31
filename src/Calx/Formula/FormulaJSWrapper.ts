@@ -3,6 +3,7 @@ import { SharedContext } from '../Parser/SharedContext';
 import { ArrayResult } from '../Cell/ArrayResult';
 import { rank, rankAverage, xlookup, xmatch } from './Lookup';
 import { determinant, inverse, multiply } from './Matrix';
+import { irr, xirr } from './Financial';
 
 const OWN_FUNCTIONS: Record<string, Function> = {
     XLOOKUP: xlookup,
@@ -12,7 +13,9 @@ const OWN_FUNCTIONS: Record<string, Function> = {
     'RANK.AVG': rankAverage,
     MMULT: multiply,
     MDETERM: determinant,
-    MINVERSE: inverse
+    MINVERSE: inverse,
+    XIRR: xirr,
+    IRR: irr
 };
 
 /**
@@ -590,5 +593,6 @@ export const FormulaJSFunctions = {
     PV: formulajs.PV,
     RATE: formulajs.RATE,
     NPV: formulajs.NPV,
-    IRR: formulajs.IRR,
+    IRR: irr,
+    XIRR: xirr,
 };
