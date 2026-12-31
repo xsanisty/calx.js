@@ -12,7 +12,9 @@ export default defineConfig(({ mode }) => {
           entry: path.resolve(__dirname, 'src/index.js'),
           name: 'CalxVue',
           formats: ['es', 'umd'],
-          fileName: (format) => `index.${format === 'es' ? 'esm' : format}.js`
+          fileName: (format) => `index.${format === 'es' ? 'esm' : format}.js`,
+          // Vite 6 would name it after the package
+          cssFileName: 'style'
         },
         rollupOptions: {
           external: ['vue', '@xsanisty/calxjs'],
