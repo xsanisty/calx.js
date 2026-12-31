@@ -139,7 +139,7 @@ For contributors: [Architecture](docs/architecture.md) and [Testing](docs/testin
 
 ## Development
 
-Requires Node.js 18 or later.
+Requires Node.js 20.19 or later.
 
 | Command | Description |
 |---------|-------------|

@@ -5,7 +5,8 @@
         "outDir": "./dist/types",
         "allowJs": false,
         "declaration": true,
-        "emitDeclarationOnly": true
+        "emitDeclarationOnly": true,
+        "types": ["jquery", "node"]
     },
     "files": ["src/Calx.ts", "src/jquery.calx.ts"],
     "exclude": []

@@ -35,4 +35,4 @@ test('recalculates when a value changes', () => {
 });
 ```
 
-GitHub runs all tests on Node.js 18, 20 and 22 for every pull request.
+GitHub runs all tests on Node.js 20, 22 and 24 for every pull request.
