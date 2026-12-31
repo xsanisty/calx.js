@@ -294,13 +294,10 @@ export class Sheet {
         // Resolve local dependencies
         const dependencies: Record<string, Cell> = {};
         for (const address in localDeps) {
-            const precedentCell = this.getCellIfExists(address);
-            if (precedentCell) {
-                dependencies[address] = precedentCell;
-                precedentCell.addDependent(cell);
-            } else {
-                this.workbook.requestBuild();
-            }
+            // Also when the cell is created later, it follows its precedents from the start
+            const precedentCell = this.getCellDirect(address);
+            dependencies[address] = precedentCell;
+            precedentCell.addDependent(cell);
         }
 
         cell.setPrecedents(dependencies);
@@ -311,13 +308,9 @@ export class Sheet {
                 const { sheetName, cellAddress } = builder.parseRemoteReference(remoteRef);
                 const targetSheet = this.workbook.getSheet(sheetName);
                 if (targetSheet) {
-                    const targetCell = targetSheet.getCellIfExists(cellAddress);
-                    if (targetCell) {
-                        targetCell.addRemoteDependent(cell);
-                        cell.addRemotePrecedent(targetCell);
-                    } else {
-                        this.workbook.requestBuild();
-                    }
+                    const targetCell = targetSheet.getCellDirect(cellAddress);
+                    targetCell.addRemoteDependent(cell);
+                    cell.addRemotePrecedent(targetCell);
                 }
             } catch (e) {
                 // Ignore errors for invalid references

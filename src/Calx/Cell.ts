@@ -571,6 +571,10 @@ export class Cell {
                 if (typeof value === 'number') {
                     return value;
                 }
+                // The text of a formula is a number only if nothing gets lost, '30 years' and '1.50' stay text
+                if (typeof value === 'string' && (this.formula || this._spillAnchor)) {
+                    return String(Number(value)) === value && value !== 'NaN' ? Number(value) : value;
+                }
                 // Parse to number, but check if result is NaN
                 const parsed = parseFloat(value);
                 // Return the original value if it can't be parsed (like text)

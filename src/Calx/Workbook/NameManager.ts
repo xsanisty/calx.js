@@ -46,7 +46,7 @@ export class NameManager {
         // Replace the definition with the same scope, keep the others
         const others = this.getDefinitions(name).filter(definition => definition.sheetName !== sheetName);
         this._nameRegistry.set(name, [...others, { name, reference, sheetName, comment }]);
-        this._workbook?.requestBuild();
+        this._workbook?.requestCalculation();
         return true;
     }
 
@@ -195,7 +195,7 @@ export class NameManager {
      * @returns true if removed, false if not found
      */
     public remove(name : string, sheetName?: string): boolean {
-        this._workbook?.requestBuild();
+        this._workbook?.requestCalculation();
         const others = sheetName ? this.getDefinitions(name).filter(definition => definition.sheetName !== sheetName) : [];
 
         if (others.length > 0) {
@@ -212,6 +212,6 @@ export class NameManager {
      */
     public clear(): void {
         this._nameRegistry.clear();
-        this._workbook?.requestBuild();
+        this._workbook?.requestCalculation();
     }
 }

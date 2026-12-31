@@ -6,6 +6,7 @@ export declare class CellRegistry {
     private sheet;
     private event;
     private cells;
+    private placeholders;
     constructor(sheet: Sheet, event: EventDispatcher);
     add(cell: Cell): void;
     remove(cell: Cell): void;

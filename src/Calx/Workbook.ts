@@ -178,6 +178,18 @@ export class Workbook {
     }
 
     /**
+     * Build and calculate all formulas again with the next calculate(), after a name or sheet
+     * was added or removed. Formulas may have an error because it was missing
+     */
+    public requestCalculation(): void {
+        this.requestBuild();
+
+        for (const sheet of Object.values(this._sheets)) {
+            Object.values(sheet.cells).forEach(cell => cell.formula && cell.markAsDirty());
+        }
+    }
+
+    /**
      * Build the workbook, create dependency tree, and other necessary things
      */
     public build() {
@@ -272,7 +284,7 @@ export class Workbook {
         }
 
         this._sheets[name] = sheet;
-        this.requestBuild();
+        this.requestCalculation();
         const context = this._parser?.getContext();
         if (context) {
             context.sheets[name] = sheet;
@@ -318,16 +330,22 @@ export class Workbook {
         }
 
         for (const sheetName in data.sheets) {
-            const sheet = this.createSheet(sheetName, data.sheets[sheetName]?.element);
+            const { element, variables, cells } = data.sheets[sheetName];
+            const sheet = this.createSheet(sheetName, element);
 
-            for (const name in data.sheets[sheetName].variables) {
-                sheet.setVariable(name, data.sheets[sheetName].variables![name]);
+            // Left to calculate(), when all sheets and cells are there
+            const autoCalculate = sheet.autoCalculate;
+            sheet.autoCalculate = false;
+
+            for (const name in variables) {
+                sheet.setVariable(name, variables[name]);
             }
 
-            for (const cellKey in data.sheets[sheetName].cells) {
-                const cellData = data.sheets[sheetName].cells[cellKey];
-                sheet.createCell(cellKey, cellData);
+            for (const address in cells) {
+                sheet.createCell(address, cells[address]);
             }
+
+            sheet.autoCalculate = autoCalculate;
         }
     }
 
