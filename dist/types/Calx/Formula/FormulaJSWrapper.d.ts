@@ -1,5 +1,6 @@
 import * as formulajs from '@formulajs/formulajs';
 import { SharedContext } from '../Parser/SharedContext';
+import { calxIrr, calxXirr, calxXnpv } from './Financial';
 /**
  * FormulaJS Wrapper for Calx Environment
  *
@@ -149,5 +150,7 @@ export declare const FormulaJSFunctions: {
     PV: typeof formulajs.PV;
     RATE: typeof formulajs.RATE;
     NPV: typeof formulajs.NPV;
-    IRR: typeof formulajs.IRR;
+    IRR: typeof calxIrr;
+    XIRR: typeof calxXirr;
+    XNPV: typeof calxXnpv;
 };
