@@ -26,7 +26,7 @@ module.exports = {
     }]
   },
   transformIgnorePatterns: [
-    'node_modules/(?!(chevrotain|lodash-es|@chevrotain)/)'
+    'node_modules/(?!(chevrotain|lodash-es|@chevrotain|cashflow-math)/)'
   ],
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json']
 };
